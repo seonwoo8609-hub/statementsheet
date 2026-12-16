@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0B1526">
-<title>StatementSheet — PDF → Excel</title>
+<meta name="description" content="은행·카드 거래내역서 PDF와 영수증·명세서 사진을 엑셀(CSV·XLSX) 표로. 글자 없는 스캔은 OCR로 읽고, 파일은 내 기기 안에서만 처리됩니다. 설치·회원가입 없이 바로 확인.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="StatementSheet — PDF·사진 → 엑셀 표">
+<meta property="og:description" content="거래내역 PDF·영수증 사진을 3초 만에 엑셀 표로. 100% 내 기기에서 처리, 서버 업로드 0건.">
+<meta property="og:url" content="https://seonwoo8609-hub.github.io/statementsheet/">
+<title>StatementSheet — PDF·이미지 → 엑셀</title>
 <style>
 /* ---------------------------------------------------------------
    StatementSheet — design tokens
@@ -345,6 +350,45 @@ h1 em::after{
 .note.err{background:var(--rose-bg);color:var(--rose)}
 .note svg{flex:none;margin-top:1px}
 
+/* ---------- ocr progress ---------- */
+.ocr{
+  margin:12px 16px 0;padding:11px 12px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card-2);
+}
+.ocr-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ocr-label{font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink-2)}
+.ocr-pct{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--emerald);flex:none}
+.ocr-bar{margin-top:8px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.ocr-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--emerald),var(--emerald-2));transition:width .28s ease}
+.ocr-hint{margin-top:7px;font-size:10.5px;line-height:1.45;color:var(--muted)}
+
+/* ---------- marketing sections ---------- */
+.sec{padding:26px 0 2px;scroll-margin-top:72px}
+.sec-head{max-width:60ch}
+.sec-title{margin-top:10px;font-size:clamp(19px,4.4vw,27px);line-height:1.28;letter-spacing:-.026em;font-weight:800}
+.sec-sub{margin-top:8px;font-size:13.5px;line-height:1.62;color:var(--muted)}
+.steps{list-style:none;margin:15px 0 0;padding:0;display:grid;gap:9px}
+@media (min-width:720px){ .steps{grid-template-columns:1fr 1fr;gap:11px} }
+.step{display:flex;gap:11px;padding:14px 14px 15px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);min-width:0}
+.step-n{flex:none;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;background:var(--navy);color:#fff;font-family:var(--mono);font-size:12px;font-weight:700}
+.step div{min-width:0}
+.step b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+.step p{margin-top:4px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+@media (prefers-color-scheme:dark){ .step-n{background:var(--emerald-bg);color:var(--emerald-ink)} }
+.sec-note{margin-top:12px;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.who-grid{display:grid;gap:10px;margin-top:15px}
+@media (min-width:760px){ .who-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px} }
+.who-card{padding:16px 15px 15px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);min-width:0}
+.wtag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--emerald-bg);color:var(--emerald-ink);font-size:10.5px;font-weight:800;letter-spacing:.03em}
+.who-card h3{margin-top:10px;font-size:15px;font-weight:800;letter-spacing:-.018em;line-height:1.34}
+.who-card p{margin-top:6px;font-size:12.5px;line-height:1.62;color:var(--muted)}
+.who-card .gain{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.who-cta{margin-top:13px;font-size:12.5px;color:var(--muted)}
+.site-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:22px;padding:16px 0 30px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.site-foot .fl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.site-foot b{color:var(--ink-2);font-weight:700}
+.site-foot a{text-decoration:underline;text-underline-offset:2px}
+
 /* ---------- modal ---------- */
 .modal{position:fixed;inset:0;z-index:90;display:none}
 .modal.on{display:block}
@@ -453,6 +497,10 @@ h1 em::after{
         <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7.6 1.4 5.5 7.2h2.4l-1 5 3.6-6.4H7.6l1-4.4H7.6Z" fill="currentColor"/></svg>
         <span data-t="b.offline">오프라인 동작</span>
       </span>
+      <span class="badge">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.6" y="2.6" width="10.8" height="8.8" rx="2" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="5.9" r="1.15" fill="currentColor"/><path d="M2.4 10.4 5.9 7.3l2 1.7 1.7-1.3 2 2.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-t="b.ocr">이미지·스캔 OCR</span>
+      </span>
     </div>
   </section>
 
@@ -460,7 +508,7 @@ h1 em::after{
     <!-- ------- input ------- -->
     <section class="panel">
       <div class="panel-head">
-        <h2 class="panel-title" data-t="upTitle">01 · PDF 입력</h2>
+        <h2 class="panel-title" data-t="upTitle">01 · PDF · 이미지 입력</h2>
         <span class="file-tag" id="engineTag" style="background:var(--card-2);color:var(--muted);border:1px solid var(--line-2)">0 dependencies · pure JS</span>
       </div>
       <div class="panel-body">
@@ -470,10 +518,10 @@ h1 em::after{
             <path d="M18 4.5V11h6.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             <path d="M16 15v7m0 0 2.6-2.6M16 22l-2.6-2.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <b data-t="dropTitle">PDF 파일 선택</b>
-          <small><span data-t="dropSub">끌어다 놓거나 눌러서 선택 · 최대 20MB</span></small>
+          <b data-t="dropTitle">PDF · 사진 선택</b>
+          <small><span data-t="dropSub">끌어다 놓거나 눌러서 선택 · PDF · JPG · PNG · WEBP · 최대 20MB</span></small>
         </button>
-        <input type="file" id="fileInput" accept=".pdf,application/pdf" class="sr" tabindex="-1">
+        <input type="file" id="fileInput" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="sr" tabindex="-1">
 
         <div class="samples">
           <p class="samples-label" data-t="sampleLabel">PDF 없이 먼저 보기</p>
@@ -501,7 +549,7 @@ h1 em::after{
 
         <p class="fine">
           <svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="2.6" y="6" width="8.8" height="6.4" rx="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M5 6V4.5a2 2 0 1 1 4 0V6" stroke="currentColor" stroke-width="1.2"/></svg>
-          <span data-t="fine">PDF는 이 화면 안에서만 읽습니다. 파일은 전송되지 않습니다.</span>
+          <span data-t="fine">PDF·사진은 이 화면 안에서만 읽습니다. 파일은 전송되지 않습니다.</span>
         </p>
       </div>
     </section>
@@ -519,6 +567,14 @@ h1 em::after{
         <span class="file-tag" id="fileTag" hidden></span>
       </div>
       <div class="progress" id="prog"><i></i></div>
+      <div class="ocr" id="ocrBox" hidden>
+        <div class="ocr-row">
+          <span class="ocr-label" id="ocrLabel">글자 인식 중 (OCR)…</span>
+          <b class="ocr-pct" id="ocrPct">0%</b>
+        </div>
+        <div class="ocr-bar"><i id="ocrFill"></i></div>
+        <p class="ocr-hint" data-t="ocr.hint">스캔·사진은 이 기기 안에서 글자를 읽습니다. 첫 인식은 언어 데이터를 받느라 조금 더 걸릴 수 있어요.</p>
+      </div>
       <div id="noticeWrap"></div>
       <div id="resultBody">
         <div class="empty" id="empty">
@@ -549,6 +605,69 @@ h1 em::after{
       </div>
     </section>
   </div>
+
+  <!-- ------- how it works ------- -->
+  <section class="sec" id="how">
+    <div class="sec-head">
+      <span class="eyebrow"><i class="dot"></i><span data-t="g.eyebrow">사용법</span></span>
+      <h2 class="sec-title" data-t="g.title"></h2>
+      <p class="sec-sub" data-t="g.sub"></p>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-n">1</span>
+        <div><b data-t="g.s1t"></b><p data-t="g.s1d"></p></div>
+      </li>
+      <li class="step">
+        <span class="step-n">2</span>
+        <div><b data-t="g.s2t"></b><p data-t="g.s2d"></p></div>
+      </li>
+      <li class="step">
+        <span class="step-n">3</span>
+        <div><b data-t="g.s3t"></b><p data-t="g.s3d"></p></div>
+      </li>
+      <li class="step">
+        <span class="step-n">4</span>
+        <div><b data-t="g.s4t"></b><p data-t="g.s4d"></p></div>
+      </li>
+    </ol>
+    <p class="sec-note" data-t="g.note"></p>
+  </section>
+
+  <!-- ------- who it's for ------- -->
+  <section class="sec" id="who">
+    <div class="sec-head">
+      <span class="eyebrow"><i class="dot"></i><span data-t="w.eyebrow">이런 분들에게 딱 맞습니다</span></span>
+      <h2 class="sec-title" data-t="w.title"></h2>
+      <p class="sec-sub" data-t="w.sub"></p>
+    </div>
+    <div class="who-grid">
+      <article class="who-card">
+        <span class="wtag" data-t="w.c1tag"></span>
+        <h3 data-t="w.c1t"></h3>
+        <p data-t="w.c1d"></p>
+        <div class="gain" data-t="w.c1g"></div>
+      </article>
+      <article class="who-card">
+        <span class="wtag" data-t="w.c2tag"></span>
+        <h3 data-t="w.c2t"></h3>
+        <p data-t="w.c2d"></p>
+        <div class="gain" data-t="w.c2g"></div>
+      </article>
+      <article class="who-card">
+        <span class="wtag" data-t="w.c3tag"></span>
+        <h3 data-t="w.c3t"></h3>
+        <p data-t="w.c3d"></p>
+        <div class="gain" data-t="w.c3g"></div>
+      </article>
+    </div>
+    <p class="who-cta" data-t="w.cta"></p>
+  </section>
+
+  <footer class="site-foot">
+    <span class="fl"><b>StatementSheet</b><span data-t="f.note"></span></span>
+    <a href="https://seonwoo8609-hub.github.io/statementsheet/" target="_blank" rel="noopener" data-t="f.web"></a>
+  </footer>
 </main>
 
 <!-- ------- paywall ------- -->
@@ -1916,9 +2035,226 @@ const SS = (function () {
     return pdfBuild(objs, 1);
   }
 
+  /* ---------------- OCR bridge: scans out, recognized text in ----------------
+     The page runs the recognition (Tesseract.js, kor+eng). Everything here is
+     offline logic: pull a scan image out of an image-only PDF, and turn the
+     recognized words (or plain lines) into the same {date, desc, dir, amount}
+     rows the PDF parser returns, so the ledger, totals and exports are shared. */
+
+  const B64C = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function bytesToBase64(b) {
+    let out = '', i = 0;
+    for (; i + 2 < b.length; i += 3) {
+      const n = (b[i] << 16) | (b[i + 1] << 8) | b[i + 2];
+      out += B64C[(n >> 18) & 63] + B64C[(n >> 12) & 63] + B64C[(n >> 6) & 63] + B64C[n & 63];
+    }
+    const rem = b.length - i;
+    if (rem === 1) {
+      const n = b[i] << 16;
+      out += B64C[(n >> 18) & 63] + B64C[(n >> 12) & 63] + '==';
+    } else if (rem === 2) {
+      const n = (b[i] << 16) | (b[i + 1] << 8);
+      out += B64C[(n >> 18) & 63] + B64C[(n >> 12) & 63] + B64C[(n >> 6) & 63] + '=';
+    }
+    return out;
+  }
+
+  function numOr0(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
+
+  // Tesseract word boxes -> geometry items (y flipped to match PDF space).
+  function wordsToItems(words) {
+    const items = [];
+    for (let k = 0; k < words.length; k++) {
+      const w = words[k] || {};
+      const text = String(w.text || '').replace(/\s+/g, ' ').trim();
+      if (!text) continue;
+      if (typeof w.confidence === 'number' && w.confidence > 0 && w.confidence < 30) continue;
+      const b = w.bbox || {};
+      const x0 = numOr0(b.x0), y0 = numOr0(b.y0), x1 = numOr0(b.x1), y1 = numOr0(b.y1);
+      if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+      items.push({ x: x0, y: -y1, w: x1 - x0, text, size: Math.max(4, (y1 - y0) * 0.82) });
+    }
+    return items;
+  }
+
+  // Plain recognized lines -> rows, using the running balance to settle direction.
+  function tableFromLines(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let prevBal = null;
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li].replace(/\u00A0/g, ' ').replace(/\|/g, ' ').trim();
+      if (line.length < 6) continue;
+      if (/(^|\s)(total|subtotal|합계|총액|소계|이월|carried forward)(\s|$)/i.test(line)) continue;
+      const dm = DATE_RE.exec(line);
+      if (!dm) continue;
+      const date = normDate(dm[0]);
+      if (!date) continue;
+      // Blank out any remaining date, so 2026.11.30 is never read as an amount.
+      const rest = line.slice(dm.index + dm[0].length)
+        .replace(/\d{4}\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2}\s*일?/g, ' ')
+        .replace(/\d{1,2}\s*[.\-\/]\s*\d{1,2}\s*[.\-\/]\s*\d{2,4}/g, ' ');
+      const amounts = [];
+      let am;
+      AMT_RE.lastIndex = 0;
+      while ((am = AMT_RE.exec(rest)) !== null) {
+        const start = am.index, end = start + am[0].length;
+        if (AMT_RE.lastIndex === start) AMT_RE.lastIndex++;
+        const before = rest[start - 1] || ' ';
+        const after = rest[end] || ' ';
+        if (/[0-9.,]/.test(before) || /[0-9.,]/.test(after)) continue;
+        const p = parseAmount(am[0]);
+        if (p && p.value > 0) amounts.push({ value: p.value, neg: p.neg, idx: start });
+      }
+      if (!amounts.length) continue;
+      const balance = amounts.length >= 2 ? amounts[amounts.length - 1].value : null;
+      let amount = null, cut = 0;
+      if (balance != null && prevBal != null) {
+        const target = Math.abs(Math.round((balance - prevBal) * 100) / 100);
+        for (let k = amounts.length - 2; k >= 0; k--) {
+          if (target > 0 && Math.abs(amounts[k].value - target) <= Math.max(0.02, target * 0.002)) {
+            amount = amounts[k].value; cut = amounts[k].idx; break;
+          }
+        }
+      }
+      if (amount == null) {
+        const pick = amounts.length >= 2 ? amounts[amounts.length - 2] : amounts[0];
+        amount = pick.value; cut = pick.idx;
+      }
+      if (!amount || amount > 1e12) continue;
+      const desc = descRAW(rest.slice(0, cut).replace(/[\u20A9$€£]/g, ' '));
+      let dir = 'out';
+      const inWord = /(입금|급여|상여|deposit|credit|refund|환불|이자)/i.test(desc);
+      if (balance != null && prevBal != null) {
+        const d = Math.round((balance - prevBal) * 100) / 100;
+        if (Math.abs(Math.abs(d) - amount) <= Math.max(0.02, amount * 0.002)) dir = d > 0 ? 'in' : 'out';
+        else dir = inWord ? 'in' : 'out';
+      } else if (inWord) dir = 'in';
+      out.push({ date: date, desc: desc, dir: dir, amount: amount });
+      if (balance != null) prevBal = balance;
+    }
+    return out;
+  }
+
+  async function analyzeOcr(input) {
+    const text = String((input && input.text) || '');
+    const currency = detectCurrency(text);
+    const chars = text.replace(/\s+/g, '').length;
+    let table = [];
+    let mode = 'lines';
+    if (input && input.words && input.words.length) {
+      const rows = itemsToRows(wordsToItems(input.words));
+      if (rows.length) {
+        table = tableFromRows(rows, 'out');
+        if (table.length) mode = 'columns';
+      }
+    }
+    if (!table.length) table = tableFromLines(text);
+    if (!table.length) return { ok: false, reason: 'norows', chars: chars, currency: currency, plain: text.slice(0, 1200) };
+    return { ok: true, rows: table, chars: chars, currency: currency, mode: mode, plain: text.slice(0, 1200) };
+  }
+
+  /* ---------------- scanned PDF: lift the page image ---------------- */
+  function filterNames(dict) {
+    const f = dictEntry(dict, 'Filter');
+    if (!f) return [];
+    if (f.type === 'name') return [f.value];
+    if (f.type === 'array') return [...f.text.matchAll(/\/([A-Za-z0-9]+)/g)].map(function (m) { return m[1]; });
+    return [];
+  }
+
+  function imageIsBitmap(dict) {
+    return dictIsType(dict, 'Image') || /\/Subtype\s*\/Image(?![A-Za-z])/.test(dict || '');
+  }
+
+  async function imageFromNode(doc, node) {
+    const dict = node.dict;
+    const filters = filterNames(dict);
+    const w = dictNum(dict, 'Width') || 0, h = dictNum(dict, 'Height') || 0;
+    if (w < 8 || h < 8 || node.ds < 0) return null;
+    if (filters.indexOf('DCTDecode') >= 0 || filters.indexOf('DCT') >= 0) {
+      const data = doc.bytes.subarray(node.ds, node.de);
+      if (data.length < 64) return null;
+      return { url: 'data:image/jpeg;base64,' + bytesToBase64(data), width: w, height: h };
+    }
+    if (filters.some(function (f) { return /JPX|CCITT|JBIG2|LZW|RunLength/i.test(f); })) return null;
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    let data;
+    try { data = await doc.streamOf(node); } catch (e) { return null; }
+    if (!data || !data.length) return null;
+    const bpc = dictNum(dict, 'BitsPerComponent') || 8;
+    if (bpc !== 8) return null;
+    const cs = dictEntry(dict, 'ColorSpace');
+    let kind = 'DeviceGray';
+    if (cs) {
+      if (cs.type === 'name') kind = cs.value;
+      else if (cs.type === 'array') {
+        if (/\/ICCBased/.test(cs.text)) {
+          const ref = /(\d+)\s+\d+\s+R/.exec(cs.text);
+          const icc = ref ? doc.obj(+ref[1]) : null;
+          const n = icc ? dictNum(icc.dict, 'N') : 3;
+          kind = n === 1 ? 'DeviceGray' : n === 4 ? 'DeviceCMYK' : 'DeviceRGB';
+        } else kind = /Gray/i.test(cs.text) ? 'DeviceGray' : 'DeviceRGB';
+      }
+    }
+    const ch = /Gray/i.test(kind) ? 1 : /RGB/i.test(kind) ? 3 : 0;
+    if (!ch || data.length < w * h * ch) return null;
+    let cv;
+    try {
+      cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return null;
+      const img = ctx.createImageData(w, h);
+      for (let i = 0, p = 0, o = 0; i < w * h; i++, p += ch, o += 4) {
+        if (ch === 1) { const v = data[p]; img.data[o] = v; img.data[o + 1] = v; img.data[o + 2] = v; }
+        else { img.data[o] = data[p]; img.data[o + 1] = data[p + 1]; img.data[o + 2] = data[p + 2]; }
+        img.data[o + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return { url: cv.toDataURL('image/png'), width: w, height: h };
+    } catch (e) { return null; }
+  }
+
+  async function extractScanImages(bytes, limit) {
+    const out = [];
+    const maxN = limit || 2;
+    if (!bytes || bytes.length < 8) return out;
+    if (bytesToLatin1(bytes.subarray(0, 1024)).indexOf('%PDF') < 0) return out;
+    const doc = new PdfDoc(bytes);
+    if (doc.encrypted) return out;
+    try { await doc.expandObjectStreams(); } catch (e) { /* keep going */ }
+    const pages = doc.pages();
+    for (let pi = 0; pi < pages.length; pi++) {
+      const page = pages[pi];
+      let res = doc.resolveDict(page.dict, 'Resources');
+      if (!res && doc.root != null) {
+        const cat = doc.obj(doc.root);
+        const pagesRef = cat ? dictRefNum(cat.dict, 'Pages') : null;
+        const pagesNode = pagesRef != null ? doc.obj(pagesRef) : null;
+        if (pagesNode) res = doc.resolveDict(pagesNode.dict, 'Resources');
+      }
+      if (!res) continue;
+      const xo = doc.resolveDict(res, 'XObject');
+      if (!xo) continue;
+      const refs = [...xo.matchAll(/\/([^\s/\[\]<>(){}]+)\s+(\d+)\s+\d+\s+R/g)];
+      for (let ri = 0; ri < refs.length; ri++) {
+        const node = doc.obj(+refs[ri][2]);
+        if (!node || !imageIsBitmap(node.dict)) continue;
+        let img = null;
+        try { img = await imageFromNode(doc, node); } catch (e) { img = null; }
+        if (img) out.push(img);
+        if (out.length >= maxN) return out;
+      }
+      if (out.length) return out;
+    }
+    return out;
+  }
+
   return {
     VERSION, analyzePdf, buildCsv, buildXlsx, buildBankPdf, buildInvoicePdf,
-    categorize, parseAmount, normDate, CATS, bytesToLatin1, dictEntry, inflateZlib
+    categorize, parseAmount, normDate, CATS, bytesToLatin1, dictEntry, inflateZlib,
+    analyzeOcr, extractScanImages, tableFromLines, wordsToItems
   };
 })();
 /* ==CORE-END== */
@@ -1949,14 +2285,15 @@ const SS = (function () {
 
   const T = {
     ko: {
-      'eyebrow': 'PDF → CSV · XLSX',
-      'h1': '거래내역·인보이스 PDF,<br><em>엑셀 표</em>로 바로.',
-      'lede': '은행 거래내역서나 프리랜스 인보이스를 올리면 날짜·적요·금액이 표로 정리됩니다. CSV·XLSX로 내려받아 회계·세무에 그대로 쓰세요.',
+      'eyebrow': 'PDF · 사진 → CSV · XLSX',
+      'h1': '거래내역 PDF·영수증 사진,<br><em>엑셀 표</em>로 바로.',
+      'lede': '은행·카드 거래내역서 PDF, 스캔본, 영수증 사진을 올리면 날짜·적요·금액이 표로 정리됩니다. 글자가 없는 스캔은 OCR로 읽고, CSV·XLSX로 내려받아 세무사 전달·장부 정리에 그대로 쓰세요.',
       'b.localSub': '내 기기 안에서만 처리 · 서버 전송 0%',
       'b.offline': '오프라인 동작',
-      'upTitle': '01 · PDF 입력',
-      'dropTitle': 'PDF 파일 선택',
-      'dropSub': '끌어다 놓거나 눌러서 선택 · 최대 20MB',
+      'b.ocr': '이미지·스캔 OCR',
+      'upTitle': '01 · PDF · 이미지 입력',
+      'dropTitle': 'PDF · 사진 선택',
+      'dropSub': '끌어다 놓거나 눌러서 선택 · PDF · JPG · PNG · WEBP · 최대 20MB',
       'sampleLabel': 'PDF 없이 먼저 보기',
       's.bank': '은행 거래내역 샘플',
       's.bankSub': '국내 계좌 · 13건',
@@ -1964,12 +2301,12 @@ const SS = (function () {
       's.invoiceSub': 'USD · 5개 항목',
       'meter': '남은 무료 변환',
       'reset': '데모 초기화',
-      'fine': 'PDF는 이 화면 안에서만 읽습니다. 파일은 전송되지 않습니다.',
+      'fine': 'PDF·사진은 이 화면 안에서만 읽습니다. 파일은 전송되지 않습니다.',
       'exportNote': 'CSV는 UTF-8 BOM 포함 — 한글 엑셀에서 안 깨집니다.',
       'dlCsv': 'CSV 내려받기',
       'dlXlsx': 'XLSX 내려받기',
       'emptyTitle': '아직 표가 없어요.',
-      'emptyBody': 'PDF를 올리거나 샘플을 눌러 3초 만에 표를 만들어 보세요.',
+      'emptyBody': 'PDF·사진을 올리거나 샘플을 눌러 3초 만에 표를 만들어 보세요.',
       'stat.in': '입금',
       'stat.out': '출금',
       'stat.net': '순액',
@@ -2016,17 +2353,61 @@ const SS = (function () {
       'm.norows': '날짜·금액 패턴을 찾지 못했어요. 표 형태로 내보낸 거래내역서인지 확인해 주세요.',
       'm.broken': 'PDF 구조를 해석하지 못했어요. 다른 PDF로 시도해 주세요.',
       'm.big': '파일이 너무 커요 (최대 20MB).',
-      'm.empty': '내려받을 행이 없어요.'
+      'm.empty': '내려받을 행이 없어요.',
+      'b.ocrShort': 'OCR',
+      'doc.title': 'StatementSheet — PDF·이미지 → 엑셀',
+      'file.ocrTag': 'OCR 인식',
+      'file.readingOcr': '글자 인식 중…',
+      'ocr.label': '글자 인식 중 (OCR)…',
+      'ocr.scan': '스캔 이미지 찾는 중 (OCR)…',
+      'ocr.hint': '스캔·사진은 이 기기 안에서 글자를 읽습니다. 첫 인식은 언어 데이터를 받느라 조금 더 걸릴 수 있어요.',
+      'm.notype': 'PDF나 JPG·PNG·WEBP 파일만 올릴 수 있어요.',
+      'm.ocrimgweb': '이미지 OCR은 웹 버전({u})에서 바로 작동합니다. 여기(미니앱)에서는 외부 연결이 막혀 있어 인식 엔진을 불러오지 못했어요.',
+      'm.scanmiss': '글자 레이어가 없고, 페이지에서 꺼낼 수 있는 스캔 이미지도 없었어요. 그 페이지를 캡처해 JPG·PNG로 올리거나 원본을 다시 내려받아 주세요.',
+      'm.ocrnorows': '사진에서 날짜·금액 줄을 찾지 못했어요. 표가 수평으로 반듯하게 찍혔는지, 금액과 잔액이 잘 보이는지 확인해 주세요.',
+      'm.ocrfail': '글자 인식 엔진을 불러오지 못했어요. 잠시 뒤 다시 시도하거나, 같은 내용을 PDF로 올려 주세요.',
+      'toast.ocrRows': 'OCR로 {n}행을 읽었어요. 표를 확인해 주세요.',
+      'g.eyebrow': '상세 사용법',
+      'g.title': '올리고, 확인하고, 내려받으면 끝.',
+      'g.sub': '설치할 것도, 회원가입도 없습니다. 파일은 이 브라우저 안에서만 열리고 어디에도 전송되지 않아요.',
+      'g.s1t': '1단계 · 파일 준비',
+      'g.s1d': '은행·카드사 PDF, 또는 영수증·거래명세서 사진(.jpg · .png · .webp). 비밀번호가 걸린 PDF는 잠금을 풀고 올려 주세요.',
+      'g.s2t': '2단계 · 파일 올리기',
+      'g.s2d': '끌어다 놓거나 눌러서 선택하세요. 스캔본·사진은 OCR이 글자를 읽고, 분석은 내 기기 안에서만 바로 끝납니다.',
+      'g.s3t': '3단계 · 표 확인',
+      'g.s3d': '뺄 행은 체크를 풀고, 입금/출금이 뒤바뀐 줄은 눌러 바꾸고, 카테고리를 골라 주세요.',
+      'g.s4t': '4단계 · 내려받기',
+      'g.s4d': '.xlsx(엑셀) 또는 .csv로 저장하면 세무사 전달·장부 정리에 바로 들어갑니다. 한글 엑셀에서도 안 깨집니다.',
+      'g.note': '샘플로 먼저 확인해 보세요. 무료 사용 횟수 안에서 모든 기능을 그대로 쓸 수 있고, 어떤 파일도 서버로 가지 않습니다.',
+      'w.eyebrow': '이런 분들에게 딱 맞습니다',
+      'w.title': '마감 전날 밤, 은행 거래내역 옮겨 적지 마세요.',
+      'w.sub': 'PDF는 표로, 사진은 합산 표로. 이 도구가 만들어진 이유 세 가지입니다.',
+      'w.c1tag': '세무 · 장부',
+      'w.c1t': '1인 사업자 · 프리랜서',
+      'w.c1d': '부가세·종합소득세 정리할 때 은행·카드 PDF를 3초 만에 엑셀 표로. 카테고리 분류까지 끝나 세무사에게 바로 전달됩니다.',
+      'w.c1g': '+ 비용 분류를 다시 만들 필요 없음',
+      'w.c2tag': '민감한 서류',
+      'w.c2t': '대출 · 비자 · 지원금 서류 제출자',
+      'w.c2d': '계좌번호·급여 내역이 담긴 파일을 외부 서버에 올리기 찝찝할 때. 100% 내 기기에서 처리해 업로드가 0건입니다.',
+      'w.c2g': '+ 업로드 0건 · 서버에 남는 사본 없음',
+      'w.c3tag': '증빙 · 인보이스',
+      'w.c3t': '소상공인 · 경리 담당자',
+      'w.c3d': '거래처 인보이스·영수증 사진을 한 장씩 옮겨 적는 대신, 여러 장을 한 번에 표로 합산해 엑셀로 받습니다.',
+      'w.c3g': '+ 여러 장을 한 표로 합산',
+      'w.cta': '위에서 파일을 올리면 바로 확인할 수 있습니다.',
+      'f.note': 'PDF·사진은 이 기기 안에서만 처리 · 서버 업로드 0건',
+      'f.web': '웹 버전 열기'
     },
     en: {
-      'eyebrow': 'PDF → CSV · XLSX',
-      'h1': 'Statements and invoices,<br>straight into <em>Excel</em>.',
-      'lede': 'Drop a bank statement or a freelance invoice. Dates, merchants and amounts come out as a clean table you can export to CSV or XLSX and hand to your accountant.',
+      'eyebrow': 'PDF · PHOTO → CSV · XLSX',
+      'h1': 'Bank PDFs and receipt photos,<br>straight into <em>Excel</em>.',
+      'lede': 'Drop a bank or card statement PDF, a scan, or a photo of a receipt. Dates, descriptions and amounts come out as a clean table — scanned pages are read with OCR — and export to CSV or XLSX for your accountant or your books.',
       'b.localSub': 'Nothing leaves your device',
       'b.offline': 'Works offline',
-      'upTitle': '01 · Source PDF',
-      'dropTitle': 'Choose a PDF',
-      'dropSub': 'Tap to pick, or drop it here · up to 20MB',
+      'b.ocr': 'Image & scan OCR',
+      'upTitle': '01 · PDF or photo',
+      'dropTitle': 'Choose a PDF or photo',
+      'dropSub': 'Tap to pick, or drop it here · PDF · JPG · PNG · WEBP · up to 20MB',
       'sampleLabel': 'No PDF? Try a sample',
       's.bank': 'Bank statement',
       's.bankSub': 'KRW account · 13 rows',
@@ -2034,12 +2415,12 @@ const SS = (function () {
       's.invoiceSub': 'USD · 5 line items',
       'meter': 'Free conversions left',
       'reset': 'Reset demo',
-      'fine': 'Your PDF is read inside this page. Nothing is uploaded.',
+      'fine': 'Your PDF or photo is read inside this page. Nothing is uploaded.',
       'exportNote': 'CSV carries a UTF-8 BOM, so Korean text opens correctly.',
       'dlCsv': 'Download CSV',
       'dlXlsx': 'Download XLSX',
       'emptyTitle': 'No table yet.',
-      'emptyBody': 'Upload a PDF or tap a sample to build one in seconds.',
+      'emptyBody': 'Upload a PDF or a photo, or tap a sample to build one in seconds.',
       'stat.in': 'Money in',
       'stat.out': 'Money out',
       'stat.net': 'Net',
@@ -2086,14 +2467,57 @@ const SS = (function () {
       'm.norows': 'No date and amount pattern found. Check that the statement was exported as a text-based PDF table.',
       'm.broken': "Couldn't read the PDF structure. Try another file.",
       'm.big': 'That file is too large (20MB max).',
-      'm.empty': 'No rows to download.'
+      'm.empty': 'No rows to download.',
+      'b.ocrShort': 'OCR',
+      'doc.title': 'StatementSheet — PDF & photos → Excel',
+      'file.ocrTag': 'OCR',
+      'file.readingOcr': 'Reading text…',
+      'ocr.label': 'Reading text (OCR)…',
+      'ocr.scan': 'Looking for the scanned page (OCR)…',
+      'ocr.hint': 'Scans and photos are read on this device. The first run fetches language data, so it can take a little longer.',
+      'm.notype': 'Use a PDF, JPG, PNG or WEBP file.',
+      'm.ocrimgweb': 'Image OCR runs right away on the web version ({u}). Here (in the mini-app) outside connections are blocked, so the recognition engine could not be loaded.',
+      'm.scanmiss': 'No text layer, and no scan image could be lifted from that page. Screenshot the page as JPG/PNG and upload it, or download the original again.',
+      'm.ocrnorows': 'No date and amount lines were found in that photo. Check the table was shot straight and the amounts are readable.',
+      'm.ocrfail': 'The text-recognition engine could not be loaded. Try again in a moment, or upload the same document as a PDF.',
+      'toast.ocrRows': 'Read {n} rows with OCR. Check the table.',
+      'g.eyebrow': 'How it works',
+      'g.title': 'Upload, check, download. That is it.',
+      'g.sub': 'No install, no sign-up. The file opens inside this browser tab and is never sent anywhere.',
+      'g.s1t': '1 · Get the file',
+      'g.s1d': 'A bank or card statement PDF, or a photo of a receipt or statement (.jpg · .png · .webp). If the PDF asks for a password, unlock it first.',
+      'g.s2t': '2 · Drop it in',
+      'g.s2d': 'Drag it onto the box or tap to choose. Scans and photos go through OCR, and the analysis happens on your own device.',
+      'g.s3t': '3 · Check the table',
+      'g.s3d': 'Untick rows you do not need, tap a row to flip money in or out, and pick the category.',
+      'g.s4t': '4 · Download',
+      'g.s4d': 'Save as .xlsx (Excel) or .csv and send it straight to your accountant or into your books. Korean text stays intact.',
+      'g.note': 'Try a sample first. Every feature works inside the free uses, and no file ever leaves this device.',
+      'w.eyebrow': "Who it's for",
+      'w.title': 'Stop retyping bank rows the night before a deadline.',
+      'w.sub': 'A PDF into a table, photos into one total. Three jobs this was built for.',
+      'w.c1tag': 'Tax & books',
+      'w.c1t': 'Solo founders & freelancers',
+      'w.c1d': 'VAT and year-end filing: turn bank and card PDFs into a categorized Excel table in seconds, then hand it to your accountant as it is.',
+      'w.c1g': '+ Categories come pre-sorted',
+      'w.c2tag': 'Sensitive paperwork',
+      'w.c2t': 'Loan, visa & grant applicants',
+      'w.c2d': 'Your statement carries account numbers and salary lines. Uploading that to someone else’s server feels wrong — here it is processed 100% on your device.',
+      'w.c2g': '+ Zero uploads, no server copy',
+      'w.c3tag': 'Receipts & invoices',
+      'w.c3t': 'Small shops & bookkeepers',
+      'w.c3d': 'Instead of typing supplier invoices and receipts one by one, drop the photos and get one combined spreadsheet.',
+      'w.c3g': '+ Many photos, one table',
+      'w.cta': 'Drop a file above and see your own statement in the table.',
+      'f.note': 'Processed on your device only · zero server uploads',
+      'f.web': 'Open the web version'
     }
   };
 
   const state = {
     lang: 'ko', uses: 0, pro: false,
     rows: [], currency: { code: 'KRW', symbol: '₩', locale: 'ko-KR' },
-    source: { name: '', demo: true, pages: 0 }, notice: null, parsing: false
+    source: { name: '', demo: true, pages: 0 }, notice: null, parsing: false, ocr: false
   };
 
   function t(key, vars) {
@@ -2136,7 +2560,7 @@ const SS = (function () {
     $$('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
     $$('[data-html]').forEach(el => { el.innerHTML = t(el.dataset.html); });
     $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
-    document.title = 'StatementSheet — PDF → Excel';
+    document.title = t('doc.title');
   }
 
   /* ---------------- meter ---------------- */
@@ -2160,7 +2584,7 @@ const SS = (function () {
     const demo = state.source.demo;
     $('#fileName').textContent = state.source.name || '—';
     if (state.parsing) {
-      $('#fileSub').textContent = t('file.reading');
+      $('#fileSub').textContent = state.ocr ? t('file.readingOcr') : t('file.reading');
     } else if (state.rows.length) {
       $('#fileSub').textContent = t('file.rows', { n: state.rows.length, c: state.currency.code });
     } else {
@@ -2168,16 +2592,19 @@ const SS = (function () {
     }
     const tag = $('#fileTag');
     tag.hidden = !state.source.name || (!state.rows.length && !state.parsing);
-    tag.textContent = demo ? t('file.demoTag') : t('file.tag');
+    const fromOcr = state.source.kind === 'ocr' || state.source.kind === 'image';
+    tag.textContent = demo ? t('file.demoTag') : fromOcr ? t('file.ocrTag') : t('file.tag');
     tag.className = 'file-tag' + (demo ? ' demo' : '');
   }
 
   function renderNotice() {
     const wrap = $('#noticeWrap');
     if (!state.notice) { wrap.innerHTML = ''; return; }
+    const msg = esc(state.notice.msg).split('{u}').join(
+      '<a href="' + WEB_URL + '" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700">' + WEB_URL + '</a>');
     wrap.innerHTML = '<div class="note ' + (state.notice.kind === 'err' ? 'err' : '') + '">' +
       '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3.6M8 10.9v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
-      '<span>' + esc(state.notice.msg) + '</span></div>';
+      '<span>' + msg + '</span></div>';
   }
 
   function renderStats() {
@@ -2258,9 +2685,13 @@ const SS = (function () {
   function render() { applyText(); renderMeter(); renderResult(); }
 
   /* ---------------- parsing ---------------- */
+  const WEB_URL = 'https://seonwoo8609-hub.github.io/statementsheet/';
+  const OCR_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  const IMG_RE = /\.(jpe?g|png|webp|bmp|gif)$/i;
+
   function setParsing(on) {
     state.parsing = on;
-    $('#prog').classList.toggle('on', on);
+    $('#prog').classList.toggle('on', on && !state.ocr);
     $('#drop').disabled = on;
     renderFileHead();
     renderExport();
@@ -2268,6 +2699,53 @@ const SS = (function () {
   function resetRows() {
     state.rows = [];
     state.notice = null;
+    renderResult();
+  }
+
+  /* ---- OCR progress ---- */
+  function ocrOpen(label) {
+    state.ocr = true;
+    state.parsing = true;
+    $('#ocrBox').hidden = false;
+    $('#ocrLabel').textContent = label || t('ocr.label');
+    $('#ocrPct').textContent = '0%';
+    $('#ocrFill').style.width = '0%';
+    $('#prog').classList.remove('on');
+    $('#drop').disabled = true;
+    renderFileHead();
+    renderExport();
+  }
+  function ocrSet(pct, label) {
+    const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    $('#ocrPct').textContent = p + '%';
+    $('#ocrFill').style.width = p + '%';
+    if (label) $('#ocrLabel').textContent = label;
+  }
+  function ocrClose() {
+    state.ocr = false;
+    state.parsing = false;
+    $('#ocrBox').hidden = true;
+    $('#ocrFill').style.width = '0%';
+    $('#drop').disabled = false;
+  }
+
+  function fail(key, name, demo) {
+    state.rows = [];
+    state.source = { name: name, demo: !!demo };
+    state.notice = { kind: 'err', msg: t(key) };
+    renderResult();
+  }
+
+  function applyResult(res, name, demo, kind) {
+    state.currency = res.currency || state.currency;
+    state.notice = null;
+    state.source = { name: name, demo: !!demo, pages: res.pageCount || 1, kind: kind || 'pdf' };
+    state.rows = res.rows.map(function (r, i) {
+      return {
+        id: i, date: r.date || '', desc: r.desc || '', dir: r.dir,
+        amount: r.amount, category: SS.categorize(r.desc, r.dir), include: true
+      };
+    });
     renderResult();
   }
 
@@ -2285,41 +2763,190 @@ const SS = (function () {
       res = { ok: false, reason: 'broken' };
     }
     setParsing(false);
-    if (!res.ok) {
-      resetRows();
-      const msg = t('m.' + (res.reason || 'broken'));
-      state.notice = { kind: 'err', msg };
-      renderResult();
+    if (res.ok) { applyResult(res, sourceName, demo, 'pdf'); return; }
+    // Image-only statement: hand the page scan to OCR instead of giving up.
+    if (res.reason === 'notext' && !demo) {
+      await ocrScannedPdf(bytes, sourceName);
       return;
     }
-    state.currency = res.currency || state.currency;
-    state.source.pages = res.pageCount || 1;
-    state.rows = res.rows.map((r, i) => ({
-      id: i, date: r.date || '', desc: r.desc || '', dir: r.dir,
-      amount: r.amount, category: SS.categorize(r.desc, r.dir), include: true
-    }));
+    fail('m.' + (res.reason || 'broken'), sourceName, demo);
+  }
+
+  // Outside a web page (the Pickle mini-app, a file:// copy) the CDN is closed.
+  function embedded() {
+    try { return location.protocol !== 'http:' && location.protocol !== 'https:'; }
+    catch (e) { return true; }
+  }
+
+  /* ---- Tesseract.js (loaded from CDN, only when a scan needs it) ---- */
+  let tessPromise = null;
+  function currentTesseract() {
+    try {
+      if (window.Tesseract && window.Tesseract.createWorker) return window.Tesseract;
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof Tesseract !== 'undefined' && Tesseract && Tesseract.createWorker) return Tesseract;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+  function loadTesseract() {
+    const ready = currentTesseract();
+    if (ready) return Promise.resolve(ready);
+    if (tessPromise) return tessPromise;
+    tessPromise = new Promise(function (resolve, reject) {
+      let settled = false;
+      const failLoad = function () {
+        if (settled) return;
+        settled = true;
+        reject(new Error('tesseract-unavailable'));
+      };
+      let s = null;
+      try {
+        s = document.createElement('script');
+        s.src = OCR_CDN;
+        s.async = true;
+        s.crossOrigin = 'anonymous';
+        s.onload = function () {
+          if (settled) return;
+          settled = true;
+          const T = currentTesseract();
+          if (T) resolve(T); else reject(new Error('tesseract-missing'));
+        };
+        s.onerror = failLoad;
+        document.head.appendChild(s);
+      } catch (e) { failLoad(); }
+      setTimeout(failLoad, 9000);
+    });
+    tessPromise.catch(function () { tessPromise = null; });
+    return tessPromise;
+  }
+
+  async function runOcr(imgs, onStep) {
+    const T = await loadTesseract();
+    let worker = null;
+    let idx = 0;
+    let text = '';
+    let words = [];
+    try {
+      worker = await T.createWorker('kor+eng', 1, {
+        logger: function (m) {
+          if (m && typeof m.progress === 'number' && isFinite(m.progress)) {
+            onStep(idx, Math.max(0, Math.min(1, m.progress)));
+          }
+        }
+      });
+      for (; idx < imgs.length; idx++) {
+        onStep(idx, 0);
+        const r = await worker.recognize(imgs[idx].url);
+        const d = (r && r.data) || {};
+        text += '\n' + (d.text || '');
+        if (!words.length && d.words && d.words.length) words = d.words;
+      }
+      onStep(imgs.length - 1, 1);
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch (e) { /* ignore */ } }
+    }
+    return { text: text, words: words };
+  }
+
+  async function runOcrFlow(imgs, name) {
+    const total = imgs.length || 1;
+    try {
+      const out = await runOcr(imgs, function (i, p) {
+        ocrSet(2 + ((i + p) / total) * 96);
+      });
+      ocrSet(100);
+      const res = await SS.analyzeOcr(out);
+      ocrClose();
+      if (!res.ok) { fail('m.ocrnorows', name, false); return false; }
+      applyResult(res, name, false, 'ocr');
+      toast(t('toast.ocrRows', { n: res.rows.length }));
+      return true;
+    } catch (e) {
+      ocrClose();
+      const blocked = /tesseract-(unavailable|missing)/.test(String(e && e.message || e));
+      fail(blocked && embedded() ? 'm.ocrimgweb' : blocked ? 'm.ocrfail' : 'm.ocrnorows', name, false);
+      return false;
+    }
+  }
+
+  async function ocrScannedPdf(bytes, name) {
+    state.rows = [];
+    state.source = { name: name, demo: false };
+    state.notice = null;
+    ocrOpen(t('ocr.scan'));
     renderResult();
+    let imgs = [];
+    try { imgs = await SS.extractScanImages(bytes, 2); } catch (e) { imgs = []; }
+    if (!imgs.length) {
+      ocrClose();
+      fail('m.scanmiss', name, false);
+      return false;
+    }
+    ocrSet(2, t('ocr.label'));
+    return runOcrFlow(imgs, name);
+  }
+
+  function imageOk(file) {
+    const name = file.name || '';
+    const type = String(file.type || '').toLowerCase();
+    if (/^image\/(jpeg|jpg|png|webp|bmp|gif)$/.test(type)) return true;
+    return IMG_RE.test(name);
+  }
+  function readDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      const fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result || '')); };
+      fr.onerror = function () { reject(new Error('read')); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  async function handleImage(file) {
+    state.rows = [];
+    state.source = { name: file.name, demo: false };
+    state.notice = null;
+    if (!imageOk(file)) { fail('m.notype', file.name, false); return; }
+    ocrOpen(t('ocr.label'));
+    renderResult();
+    let url = '';
+    try { url = await readDataUrl(file); }
+    catch (e) { ocrClose(); fail('m.broken', file.name, false); return; }
+    if (!/^data:image\//.test(url)) { ocrClose(); fail('m.notype', file.name, false); return; }
+    await runOcrFlow([{ url: url }], file.name);
   }
 
   function loadSample(kind) {
     const bytes = kind === 'bank' ? SS.buildBankPdf() : SS.buildInvoicePdf();
-    const name = kind === 'bank' ? 'sample_shinhan_2026-11.pdf' : 'sample_invoice_2026-041.pdf';
+    const name = kind === 'bank' ? 'sample_bank_statement_2026-11.pdf' : 'sample_invoice_2026-041.pdf';
     return handleBytes(bytes, name, true);
   }
 
   async function handleFile(file) {
     if (!file) return;
+    const name = file.name || 'statement';
+    const type = String(file.type || '');
+    const isPdf = /\.pdf$/i.test(name) || /application\/pdf/.test(type);
+    const isImg = /^image\//.test(type.toLowerCase()) || IMG_RE.test(name);
+    if (!isPdf && !isImg) {
+      state.rows = [];
+      state.source = { name: name, demo: false };
+      state.notice = { kind: 'err', msg: t('m.notype') };
+      renderResult();
+      return;
+    }
     if (file.size > MAX_BYTES) {
       state.rows = [];
-      state.source = { name: file.name, demo: false };
+      state.source = { name: name, demo: false };
       state.notice = { kind: 'err', msg: t('m.big') };
       renderResult();
       return;
     }
+    if (isImg && !isPdf) { await handleImage(file); return; }
     let buf;
     try { buf = await file.arrayBuffer(); }
-    catch (e) { state.notice = { kind: 'err', msg: t('m.broken') }; renderResult(); return; }
-    await handleBytes(new Uint8Array(buf), file.name, false);
+    catch (e) { fail('m.broken', name, false); return; }
+    await handleBytes(new Uint8Array(buf), name, false);
   }
 
   /* ---------------- export ---------------- */
