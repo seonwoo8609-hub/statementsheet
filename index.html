@@ -1,0 +1,2533 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0B1526">
+<title>StatementSheet — PDF → Excel</title>
+<style>
+/* ---------------------------------------------------------------
+   StatementSheet — design tokens
+   A ledger, not a form: navy ink, emerald marks, ruled paper.
+   --------------------------------------------------------------- */
+:root{
+  --bg:#F5F7FA;
+  --card:#FFFFFF;
+  --card-2:#FBFCFE;
+  --ink:#0A1526;
+  --ink-2:#26374F;
+  --muted:#64758D;
+  --line:#E1E7EF;
+  --line-2:#EDF1F6;
+  --navy:#0B1526;
+  --navy-2:#122340;
+  --emerald:#0E9F6E;
+  --emerald-2:#12B981;
+  --emerald-bg:#E7F7F0;
+  --emerald-ink:#07664A;
+  --rose:#C2384F;
+  --rose-bg:#FDECEF;
+  --amber:#B4791A;
+  --amber-bg:#FDF4E3;
+  --mark:#0E9F6E;
+  --shadow-sm:0 1px 2px rgba(10,21,38,.05);
+  --shadow:0 1px 2px rgba(10,21,38,.04),0 14px 34px -16px rgba(10,21,38,.22);
+  --shadow-lg:0 24px 70px -24px rgba(10,21,38,.35);
+  --r-sm:10px; --r:14px; --r-lg:20px;
+  --font:"Pretendard","Apple SD Gothic Neo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --pad:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#060C16;
+    --card:#0C1727;
+    --card-2:#0F1C2F;
+    --ink:#E9EFF8;
+    --ink-2:#C3D0E2;
+    --muted:#8194AD;
+    --line:#1D2B40;
+    --line-2:#16233A;
+    --navy:#020810;
+    --navy-2:#0A1626;
+    --emerald:#2BD79B;
+    --emerald-2:#34E3A6;
+    --emerald-bg:rgba(43,215,155,.12);
+    --emerald-ink:#8AEBC8;
+    --rose:#FF8095;
+    --rose-bg:rgba(255,128,149,.12);
+    --amber:#E9B75B;
+    --amber-bg:rgba(233,183,91,.12);
+    --mark:#2BD79B;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 16px 40px -20px rgba(0,0,0,.7);
+    --shadow-lg:0 28px 80px -28px rgba(0,0,0,.8);
+  }
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font); font-size:16px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom));
+  overflow-x:hidden;
+}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 var(--pad)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  -webkit-backdrop-filter:saturate(140%) blur(14px);
+  backdrop-filter:saturate(140%) blur(14px);
+  border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top);
+}
+.topbar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:58px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none}
+.brand svg{display:block}
+.brand-name{font-weight:700;letter-spacing:-.01em;font-size:15.5px}
+.brand-name span{color:var(--muted);font-weight:500}
+.top-right{display:flex;align-items:center;gap:8px}
+.pro-badge{
+  display:none;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:999px;
+  background:linear-gradient(135deg,#0E9F6E,#0B7BC1);color:#fff;
+  font-size:10.5px;font-weight:800;letter-spacing:.08em;
+}
+.pro-badge.on{display:inline-flex}
+.lang{display:inline-flex;padding:2px;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow-sm)}
+.lang button{
+  min-width:38px;height:26px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.04em;
+  color:var(--muted);transition:background .18s,color .18s;
+}
+.lang button[aria-pressed="true"]{background:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){ .lang button[aria-pressed="true"]{background:var(--emerald);color:#04150E} }
+
+/* ---------- hero ---------- */
+.hero{padding:26px 0 18px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:999px;
+  background:var(--emerald-bg);color:var(--emerald-ink);
+  font-size:11.5px;font-weight:700;letter-spacing:.01em;margin-bottom:12px;
+}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);box-shadow:0 0 0 3px color-mix(in srgb,var(--emerald) 22%,transparent)}
+h1{font-size:clamp(25px,6.4vw,40px);line-height:1.22;letter-spacing:-.028em;font-weight:800}
+h1 em{font-style:normal;color:var(--emerald);position:relative;white-space:nowrap}
+h1 em::after{
+  content:"";position:absolute;left:-2px;right:-2px;bottom:.08em;height:.34em;z-index:-1;
+  background:var(--emerald-bg);background:color-mix(in srgb,var(--emerald) 22%,transparent);border-radius:3px;
+}
+.lede{margin-top:11px;color:var(--muted);font-size:14.5px;line-height:1.62;max-width:56ch}
+.trust{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;height:29px;padding:0 11px;border-radius:9px;
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  font-size:11.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;
+}
+.badge svg{flex:none}
+.badge.strong{background:var(--navy);border-color:var(--navy);color:#fff}
+.badge.strong svg{color:var(--emerald-2)}
+@media (prefers-color-scheme: dark){ .badge.strong{background:#0F2A22;border-color:#1C4A3B;color:#B9F5DF} }
+
+/* ---------- layout ---------- */
+.grid{display:grid;gap:14px;padding-bottom:26px}
+@media (min-width:900px){
+  .grid{grid-template-columns:366px minmax(0,1fr);gap:20px;align-items:start;padding-bottom:40px}
+}
+.panel{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);
+}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px 0}
+.panel-title{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.panel-body{padding:14px 16px 16px}
+
+/* ---------- upload ---------- */
+.drop{
+  position:relative;display:block;width:100%;text-align:center;
+  border:1.5px dashed var(--line);
+  border-color:color-mix(in srgb,var(--ink) 18%,transparent);
+  border-radius:var(--r);background:var(--card-2);
+  padding:22px 16px 20px;transition:border-color .18s,background .18s,transform .12s;
+}
+.drop:hover{border-color:var(--emerald);border-color:color-mix(in srgb,var(--emerald) 55%,transparent)}
+.drop.over{border-color:var(--emerald);background:var(--emerald-bg)}
+.drop:active{transform:scale(.995)}
+.drop svg.up{color:var(--emerald);margin-bottom:8px}
+.drop b{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.drop small{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+.drop .hint{display:none}
+@media (hover:hover){ .drop .hint{display:inline} }
+
+.samples{margin-top:12px}
+.samples-label{font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin:0 0 7px 2px}
+.sample-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sample{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+  padding:10px 10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+  transition:border-color .16s,background .16s,transform .12s;min-width:0;
+}
+.sample:active{transform:scale(.985)}
+.sample:hover{border-color:var(--emerald);border-color:color-mix(in srgb,var(--emerald) 45%,transparent)}
+.sample .ic{font-size:15px;line-height:1}
+.sample .t{font-size:12.5px;font-weight:700;letter-spacing:-.01em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sample .s{font-size:10.5px;color:var(--muted);line-height:1.35}
+
+.meter{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-2)}
+.meter-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meter-label{font-size:12.5px;color:var(--muted);font-weight:600}
+.meter-label b{color:var(--ink);font-family:var(--mono);font-weight:700}
+.pips{display:flex;gap:4px;margin-top:9px}
+.pip{flex:1;height:5px;border-radius:3px;background:var(--line);transition:background .3s}
+.pip.on{background:var(--emerald)}
+.pip.used{background:var(--line);background:color-mix(in srgb,var(--emerald) 26%,transparent)}
+.linkbtn{font-size:11.5px;color:var(--muted);text-decoration:underline;text-underline-offset:2px;padding:2px 0}
+.linkbtn:hover{color:var(--ink)}
+.fine{margin-top:12px;font-size:11px;line-height:1.5;color:var(--muted)}
+.fine svg{vertical-align:-2px;margin-right:3px}
+
+/* ---------- result ---------- */
+.result{overflow:hidden}
+.file-head{display:flex;align-items:center;gap:9px;padding:15px 16px;border-bottom:1px solid var(--line-2);min-width:0}
+.file-ico{
+  flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
+  background:var(--emerald-bg);color:var(--emerald-ink);
+}
+.file-meta{min-width:0;flex:1}
+.file-name{font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-sub{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-tag{
+  flex:none;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:6px;
+  background:var(--emerald-bg);color:var(--emerald-ink);
+}
+.file-tag.demo{background:var(--amber-bg);color:var(--amber)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 16px 4px}
+.stat{padding:11px 12px;border-radius:12px;background:var(--card-2);border:1px solid var(--line-2);min-width:0}
+.stat .k{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:-.02em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat.in .v{color:var(--emerald)}
+.stat.out .v{color:var(--rose)}
+.stat.net{grid-column:1/-1;background:var(--navy);border-color:var(--navy);color:#fff}
+.stat.net .k{color:rgba(255,255,255,.62)}
+.stat.net .v{color:#fff;font-size:22px}
+.stat.net .cur{font-size:11px;color:rgba(255,255,255,.55);font-weight:600;margin-left:5px;letter-spacing:0}
+@media (min-width:640px){ .stats{grid-template-columns:1fr 1fr 1.2fr} .stat.net{grid-column:auto} }
+
+/* ledger */
+.ledger{margin-top:12px}
+.lg-head,.row{
+  display:grid;align-items:center;
+  grid-template-columns:26px minmax(0,1fr) auto;
+  grid-template-areas:"chk desc amt" "chk meta meta";
+  gap:2px 8px;padding:10px 16px;
+}
+.lg-head{display:none;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);background:var(--card-2)}
+.lg-head .h{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.row{border-bottom:1px dashed var(--line);transition:background .15s}
+.row:last-child{border-bottom:0}
+.row.off{opacity:.42}
+.row:hover{background:var(--card-2)}
+.row .chk{grid-area:chk;align-self:start;margin-top:3px}
+.row .desc{grid-area:desc;min-width:0}
+.row .amt{grid-area:amt;text-align:right}
+.row .meta{grid-area:meta;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;margin-top:4px}
+.row .date{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.row .desc b{display:block;font-size:13.5px;font-weight:600;letter-spacing:-.01em;line-height:1.32;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.row .amt b{font-family:var(--mono);font-size:13.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.row.neg .amt b{color:var(--ink)}
+.row.pos .amt b{color:var(--emerald)}
+.dir-chip{
+  display:inline-flex;align-items:center;gap:3px;height:21px;padding:0 7px;border-radius:6px;
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;border:1px solid transparent;
+}
+.dir-chip.in{background:var(--emerald-bg);color:var(--emerald-ink)}
+.dir-chip.out{background:var(--rose-bg);color:var(--rose)}
+.cat-select{
+  height:21px;border:1px solid var(--line);border-radius:6px;background:var(--card);
+  font-size:11px;font-weight:600;color:var(--ink-2);padding:0 2px 0 5px;max-width:104px;
+}
+.chk input{
+  appearance:none;-webkit-appearance:none;width:17px;height:17px;border-radius:5px;border:1.5px solid var(--line);
+  background:var(--card);display:block;position:relative;cursor:pointer;transition:background .15s,border-color .15s;
+}
+.chk input:checked{background:var(--emerald);border-color:var(--emerald)}
+.chk input:checked::after{
+  content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;
+  border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg);
+}
+@media (min-width:900px){
+  .lg-head{display:grid;grid-template-columns:26px 84px minmax(0,1fr) 132px 76px 112px;
+    grid-template-areas:"chk date desc cat dir amt";gap:8px}
+  .row{grid-template-columns:26px 84px minmax(0,1fr) 132px 76px 112px;
+    grid-template-areas:"chk date desc cat dir amt";gap:8px;padding:9px 16px}
+  .row .meta{display:contents}
+  .row .date{grid-area:date}
+  .row .dir-chip{grid-area:dir;justify-self:start}
+  .row .cat-select{grid-area:cat;width:100%;max-width:none}
+  .row .chk{align-self:center;margin-top:0}
+  .row .desc b{-webkit-line-clamp:1}
+}
+
+/* categories strip */
+.cats{padding:12px 16px 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cats .ct{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-right:2px}
+.cat-pill{
+  display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;
+  background:var(--card-2);border:1px solid var(--line-2);font-size:11px;font-weight:600;color:var(--ink-2);
+}
+.cat-pill i{width:6px;height:6px;border-radius:50%;background:var(--emerald);flex:none}
+.cat-pill .v{font-family:var(--mono);font-weight:700;color:var(--ink)}
+
+/* export */
+.export{
+  position:fixed;left:0;right:0;bottom:0;z-index:35;
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  max-width:600px;margin:0 auto;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:var(--card);
+  background:color-mix(in srgb,var(--card) 93%,transparent);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  border-radius:16px 16px 0 0;
+  box-shadow:0 -10px 30px -22px rgba(10,21,38,.55);
+}
+@media (min-width:900px){
+  .export{position:static;max-width:none;margin:0;padding:14px 16px;background:none;border-radius:0;
+    -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-top:1px solid var(--line)}
+}
+@media (max-width:899px){
+  body.has-bar{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:44px;border-radius:12px;font-size:13.5px;font-weight:700;letter-spacing:-.01em;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  transition:transform .12s,background .16s,border-color .16s,box-shadow .16s;
+}
+.btn:active{transform:scale(.985)}
+.btn:hover{border-color:color-mix(in srgb,var(--ink) 24%,transparent)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 8px 20px -12px rgba(11,21,38,.9)}
+.btn.primary:hover{background:#14243C}
+@media (prefers-color-scheme: dark){ .btn.primary{background:var(--emerald);border-color:var(--emerald);color:#04150E} }
+.btn.accent{background:var(--emerald);border-color:var(--emerald);color:#fff}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn .lbl2{font-family:var(--mono);font-size:10.5px;opacity:.72;font-weight:600}
+.export-note{grid-column:1/-1;font-size:10.5px;color:var(--muted);text-align:center;margin-top:-2px}
+
+/* empty state */
+.empty{padding:38px 20px 34px;text-align:center;color:var(--muted)}
+.empty svg{color:var(--line);margin-bottom:10px}
+.empty p{font-size:13px;line-height:1.6;max-width:34ch;margin:0 auto}
+
+/* notice / progress */
+.progress{height:2px;background:var(--line-2);overflow:hidden;display:none}
+.progress.on{display:block}
+.progress i{display:block;height:100%;width:38%;background:var(--emerald);animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+
+.note{
+  display:flex;gap:9px;margin:12px 16px 0;padding:10px 11px;border-radius:11px;
+  background:var(--amber-bg);color:var(--amber);font-size:11.5px;line-height:1.5;font-weight:600;
+}
+.note.err{background:var(--rose-bg);color:var(--rose)}
+.note svg{flex:none;margin-top:1px}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:90;display:none}
+.modal.on{display:block}
+.modal-bg{position:absolute;inset:0;background:rgba(4,10,20,.58);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .18s ease}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:460px;
+  background:var(--card);border-radius:22px 22px 0 0;box-shadow:var(--shadow-lg);
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+  animation:rise .26s cubic-bezier(.2,.9,.2,1);max-height:92vh;overflow-y:auto;
+}
+@media (min-width:900px){
+  .sheet{top:50%;bottom:auto;transform:translateY(-50%);border-radius:20px;animation:pop .22s ease}
+}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{transform:translateY(28px);opacity:.6}}
+@keyframes pop{from{opacity:0}}
+.sheet-grip{width:38px;height:4px;border-radius:2px;background:var(--line);margin:-8px auto 14px}
+@media (min-width:900px){ .sheet-grip{display:none} }
+.sheet h2{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.sheet .sub{margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.55}
+.plan{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;padding:13px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--card-2);
+  width:100%;text-align:left;transition:border-color .16s,background .16s;
+}
+.plan:hover{border-color:var(--emerald)}
+.plan.best{border-color:var(--emerald);background:var(--emerald-bg)}
+.plan>span{display:block;min-width:0}
+.plan .p-name{display:block;font-size:13px;font-weight:800;letter-spacing:-.01em}
+.plan .p-desc{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+.plan .p-price{text-align:right;flex:none}
+.plan .p-price b{font-family:var(--mono);font-size:16px;letter-spacing:-.02em;display:block}
+.plan .p-price span{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.plan .tag{font-size:9.5px;font-weight:800;letter-spacing:.06em;color:var(--emerald-ink);background:var(--emerald-bg);background:color-mix(in srgb,var(--emerald) 18%,transparent);padding:2px 6px;border-radius:5px;margin-left:6px;vertical-align:1px}
+.keybox{margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2)}
+.keybox label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.keyrow{display:flex;gap:7px;margin-top:6px}
+.keyrow input{
+  flex:1;min-width:0;height:42px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);padding:0 12px;font-family:var(--mono);font-size:13px;letter-spacing:.06em;
+}
+.keyrow input:focus{outline:2px solid var(--emerald);outline:2px solid color-mix(in srgb,var(--emerald) 45%,transparent);outline-offset:1px;border-color:var(--emerald)}
+.keyrow .btn{height:42px;padding:0 16px;flex:none}
+.keyhint{font-size:10.5px;color:var(--muted);margin-top:6px}
+.keyhint code{font-family:var(--mono);background:var(--card-2);border:1px solid var(--line-2);padding:1px 5px;border-radius:5px;font-size:10.5px}
+.demo-note{margin-top:14px;font-size:10.5px;line-height:1.5;color:var(--muted);text-align:center}
+.close-x{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card-2);color:var(--muted)}
+
+.askrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+[hidden]{display:none!important}
+.drop[disabled]{opacity:.55;pointer-events:none}
+@media (max-width:899px){ .toast{bottom:calc(86px + env(safe-area-inset-bottom))} }
+
+/* toast */
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(10px);
+  bottom:calc(18px + env(safe-area-inset-bottom));z-index:100;
+  background:var(--navy);color:#fff;font-size:12.5px;font-weight:600;
+  padding:10px 15px;border-radius:999px;box-shadow:var(--shadow-lg);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);text-align:center;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){ *{animation-duration:.001s!important;transition-duration:.001s!important} }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#" aria-label="StatementSheet">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="#0B1526"/>
+        <rect x="7.5" y="6.5" width="12" height="16" rx="2.2" stroke="#34E3A6" stroke-width="1.6"/>
+        <path d="M10.5 11h6M10.5 14.2h6M10.5 17.4h3.4" stroke="#34E3A6" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>
+        <path d="M21.4 15.6v7.2m0 0 3-3m-3 3-3-3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">Statement<span>Sheet</span></span>
+    </a>
+    <div class="top-right">
+      <span class="pro-badge" id="proBadge">
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1 2 2.8v3.1c0 2.2 1.6 3.9 4 4.9 2.4-1 4-2.7 4-4.9V2.8L6 1Z" fill="currentColor"/></svg>
+        PRO
+      </span>
+      <div class="lang" role="group" aria-label="Language / 언어">
+        <button type="button" data-lang="ko" aria-pressed="true">KO</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow"><i class="dot"></i><span data-t="eyebrow">PDF → CSV · XLSX</span></span>
+    <h1 data-html="h1"></h1>
+    <p class="lede" data-t="lede"></p>
+    <div class="trust">
+      <span class="badge strong">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1 2.6 2.9v3.5c0 2.5 1.8 4.4 4.4 5.5 2.6-1.1 4.4-3 4.4-5.5V2.9L7 1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M4.9 6.7 6.3 8l2.6-2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <b>100% Local Processing</b><span style="opacity:.5">·</span>Zero Server Upload
+      </span>
+      <span class="badge">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="3" y="6.2" width="8" height="6" rx="1.4" stroke="currentColor" stroke-width="1.3"/><path d="M5.2 6.2V4.6a1.8 1.8 0 1 1 3.6 0v1.6" stroke="currentColor" stroke-width="1.3"/></svg>
+        <span data-t="b.localSub">내 기기 안에서만 처리 · 서버 전송 0%</span>
+      </span>
+      <span class="badge">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7.6 1.4 5.5 7.2h2.4l-1 5 3.6-6.4H7.6l1-4.4H7.6Z" fill="currentColor"/></svg>
+        <span data-t="b.offline">오프라인 동작</span>
+      </span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- ------- input ------- -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title" data-t="upTitle">01 · PDF 입력</h2>
+        <span class="file-tag" id="engineTag" style="background:var(--card-2);color:var(--muted);border:1px solid var(--line-2)">0 dependencies · pure JS</span>
+      </div>
+      <div class="panel-body">
+        <button class="drop" id="drop" type="button">
+          <svg class="up" width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M8 4.5h10.5L25 11v16.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-22a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M18 4.5V11h6.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M16 15v7m0 0 2.6-2.6M16 22l-2.6-2.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <b data-t="dropTitle">PDF 파일 선택</b>
+          <small><span data-t="dropSub">끌어다 놓거나 눌러서 선택 · 최대 20MB</span></small>
+        </button>
+        <input type="file" id="fileInput" accept=".pdf,application/pdf" class="sr" tabindex="-1">
+
+        <div class="samples">
+          <p class="samples-label" data-t="sampleLabel">PDF 없이 먼저 보기</p>
+          <div class="sample-row">
+            <button class="sample" type="button" data-sample="bank">
+              <span class="ic" aria-hidden="true">🏦</span>
+              <span class="t" data-t="s.bank">은행 거래내역 샘플</span>
+              <span class="s" data-t="s.bankSub">국내 계좌 · 13건</span>
+            </button>
+            <button class="sample" type="button" data-sample="invoice">
+              <span class="ic" aria-hidden="true">🧾</span>
+              <span class="t" data-t="s.invoice">프리랜스 인보이스</span>
+              <span class="s" data-t="s.invoiceSub">USD · 5개 항목</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="meter">
+          <div class="meter-row">
+            <span class="meter-label"><span data-t="meter">남은 무료 변환</span> <b id="freeLeft">2 / 2</b></span>
+            <button class="linkbtn" type="button" id="resetBtn" data-t="reset">데모 초기화</button>
+          </div>
+          <div class="pips" id="pips"><i class="pip"></i><i class="pip"></i></div>
+        </div>
+
+        <p class="fine">
+          <svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="2.6" y="6" width="8.8" height="6.4" rx="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M5 6V4.5a2 2 0 1 1 4 0V6" stroke="currentColor" stroke-width="1.2"/></svg>
+          <span data-t="fine">PDF는 이 화면 안에서만 읽습니다. 파일은 전송되지 않습니다.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ------- result ------- -->
+    <section class="panel result" id="resultPanel" aria-live="polite">
+      <div class="file-head">
+        <div class="file-ico">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 2.5h6.6L15.6 7v10.5H5V2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.4 2.5V7h4.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="file-meta">
+          <div class="file-name" id="fileName">—</div>
+          <div class="file-sub" id="fileSub">—</div>
+        </div>
+        <span class="file-tag" id="fileTag" hidden></span>
+      </div>
+      <div class="progress" id="prog"><i></i></div>
+      <div id="noticeWrap"></div>
+      <div id="resultBody">
+        <div class="empty" id="empty">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect x="6" y="7" width="28" height="26" rx="4" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M12 15h16M12 20.5h16M12 26h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <p><b data-t="emptyTitle">아직 표가 없어요.</b><br><span data-t="emptyBody">PDF를 올리거나 샘플을 눌러 3초 만에 표를 만들어 보세요.</span></p>
+        </div>
+        <div class="stats" id="stats" hidden>
+          <div class="stat in"><div class="k" data-t="stat.in">입금</div><div class="v num" id="statIn">0</div></div>
+          <div class="stat out"><div class="k" data-t="stat.out">출금</div><div class="v num" id="statOut">0</div></div>
+          <div class="stat net"><div class="k" data-t="stat.net">순액</div><div class="v num" id="statNet">0<span class="cur" id="statCur">KRW</span></div></div>
+        </div>
+        <div class="cats" id="cats" hidden></div>
+        <div class="ledger" id="ledger"></div>
+      </div>
+      <div class="export" id="exportBar" hidden>
+        <button class="btn" type="button" id="dlCsv">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v7.4m0 0 2.8-2.8M8 9.4 5.2 6.6M3 11.6v1.4a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-t="dlCsv">CSV 내려받기</span>
+        </button>
+        <button class="btn primary" type="button" id="dlXlsx">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v7.4m0 0 2.8-2.8M8 9.4 5.2 6.6M3 11.6v1.4a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-t="dlXlsx">XLSX 내려받기</span>
+        </button>
+        <p class="export-note" data-t="exportNote"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ------- paywall ------- -->
+<div class="modal" id="mUp" role="dialog" aria-modal="true" aria-labelledby="up-h">
+  <div class="modal-bg" data-close="1"></div>
+  <div class="sheet">
+    <div class="sheet-grip"></div>
+    <button class="close-x" type="button" data-close="1" aria-label="Close">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <h2 id="up-h" data-t="up.title"></h2>
+    <p class="sub" data-t="up.sub"></p>
+
+    <button class="plan best" type="button" data-plan="life">
+      <span>
+        <span class="p-name"><span data-t="up.lifeName">평생 라이선스</span><span class="tag">BEST</span></span>
+        <span class="p-desc" data-t="up.lifeDesc"></span>
+      </span>
+      <span class="p-price"><b>$19</b><span data-t="up.lifeWon">≈ ₩27,000</span></span>
+    </button>
+    <button class="plan" type="button" data-plan="month">
+      <span>
+        <span class="p-name" data-t="up.monthName">월간 무제한</span>
+        <span class="p-desc" data-t="up.monthDesc"></span>
+      </span>
+      <span class="p-price"><b>$9</b><span data-t="up.monthWon">≈ ₩13,000</span></span>
+    </button>
+
+    <div class="keybox">
+      <label for="keyInput" data-t="up.keyLabel">라이선스 키가 있나요?</label>
+      <div class="keyrow">
+        <input id="keyInput" type="text" placeholder="PRO-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn accent" type="button" id="keyApply" data-t="up.apply">등록</button>
+      </div>
+      <p class="keyhint" data-html="up.keyHint"></p>
+      <p class="keyhint" id="keyErr" style="color:var(--rose);display:none" data-t="up.badKey"></p>
+    </div>
+    <p class="demo-note" data-t="up.demoNote"></p>
+  </div>
+</div>
+
+<!-- ------- generic confirm ------- -->
+<div class="modal" id="mAsk" role="dialog" aria-modal="true" aria-labelledby="ask-h">
+  <div class="modal-bg" data-close="1"></div>
+  <div class="sheet">
+    <div class="sheet-grip"></div>
+    <h2 id="ask-h"></h2>
+    <p class="sub" id="askBody"></p>
+    <div class="askrow">
+      <button class="btn" type="button" id="askNo" data-close="1"></button>
+      <button class="btn primary" type="button" id="askYes"></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ==CORE-START== */
+/* StatementSheet engine — PDF text extraction, statement parsing,
+   CSV (UTF-8 BOM) and real .xlsx (Open XML in a ZIP) writing.
+   No libraries, no network. Pure vanilla JS.                            */
+const SS = (function () {
+  'use strict';
+  const VERSION = '1.0.0';
+
+  /* ---------------- bytes ---------------- */
+  function bytesToLatin1(b) {
+    let s = '', CH = 8192;
+    for (let i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+    return s;
+  }
+  function latin1ToBytes(s) {
+    const b = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff;
+    return b;
+  }
+  function utf8(s) { return new TextEncoder().encode(s); }
+
+  /* ---------------- crc32 ---------------- */
+  let CRC_T = null;
+  function crc32(buf) {
+    if (!CRC_T) {
+      CRC_T = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        CRC_T[i] = c >>> 0;
+      }
+    }
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) crc = CRC_T[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  /* ---------------- inflate (raw deflate) ----------------
+     Primary path uses DecompressionStream when the host has it;
+     this pure implementation keeps older WebViews working.        */
+  const LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+  function buildHuff(lengths) {
+    const counts = new Uint16Array(16);
+    for (let i = 0; i < lengths.length; i++) counts[lengths[i]]++;
+    counts[0] = 0;
+    const offs = new Uint16Array(16);
+    for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + counts[i - 1];
+    const symbols = new Uint16Array(lengths.length);
+    for (let s = 0; s < lengths.length; s++) if (lengths[s]) symbols[offs[lengths[s]]++] = s;
+    return { counts, symbols };
+  }
+  function inflateRaw(src) {
+    let pos = 0, bitBuf = 0, bitCnt = 0;
+    const out = [];
+    function byte() { if (pos >= src.length) throw new Error('eof'); return src[pos++]; }
+    function bits(n) {
+      while (bitCnt < n) { bitBuf |= byte() << bitCnt; bitCnt += 8; }
+      const v = bitBuf & ((1 << n) - 1);
+      bitBuf >>>= n; bitCnt -= n;
+      return v;
+    }
+    function sym(h) {
+      let code = 0, first = 0, index = 0;
+      for (let len = 1; len <= 15; len++) {
+        code |= bits(1);
+        const count = h.counts[len];
+        if (code - first < count) return h.symbols[index + (code - first)];
+        index += count; first = (first + count) << 1; code <<= 1;
+      }
+      throw new Error('bad code');
+    }
+    let fixedLit = null, fixedDist = null;
+    for (;;) {
+      const last = bits(1), type = bits(2);
+      if (type === 0) {
+        bitBuf = 0; bitCnt = 0;
+        const len = src[pos] | (src[pos + 1] << 8);
+        pos += 4;
+        for (let i = 0; i < len; i++) out.push(src[pos++]);
+      } else {
+        let litH, distH;
+        if (type === 1) {
+          if (!fixedLit) {
+            const l = new Uint8Array(288);
+            for (let i = 0; i < 144; i++) l[i] = 8;
+            for (let i = 144; i < 256; i++) l[i] = 9;
+            for (let i = 256; i < 280; i++) l[i] = 7;
+            for (let i = 280; i < 288; i++) l[i] = 8;
+            fixedLit = buildHuff(l);
+            fixedDist = buildHuff(new Uint8Array(30).fill(5));
+          }
+          litH = fixedLit; distH = fixedDist;
+        } else if (type === 2) {
+          const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+          const cl = new Uint8Array(19);
+          for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
+          const clH = buildHuff(cl);
+          const lens = new Uint8Array(hlit + hdist);
+          let i = 0;
+          while (i < hlit + hdist) {
+            const s = sym(clH);
+            if (s < 16) lens[i++] = s;
+            else if (s === 16) { const prev = lens[i - 1]; let r = 3 + bits(2); while (r--) lens[i++] = prev; }
+            else if (s === 17) { let r = 3 + bits(3); while (r--) lens[i++] = 0; }
+            else { let r = 11 + bits(7); while (r--) lens[i++] = 0; }
+          }
+          litH = buildHuff(lens.subarray(0, hlit));
+          distH = buildHuff(lens.subarray(hlit));
+        } else throw new Error('bad block');
+        for (;;) {
+          const s = sym(litH);
+          if (s < 256) out.push(s);
+          else if (s === 256) break;
+          else {
+            const li = s - 257;
+            if (li >= 29) throw new Error('bad length');
+            const len = LEN_BASE[li] + bits(LEN_EXTRA[li]);
+            const di = sym(distH);
+            const dist = DIST_BASE[di] + bits(DIST_EXTRA[di]);
+            const start = out.length - dist;
+            if (start < 0) throw new Error('bad distance');
+            for (let i = 0; i < len; i++) out.push(out[start + i]);
+          }
+        }
+      }
+      if (last) break;
+    }
+    return Uint8Array.from(out);
+  }
+  function zlibHasHeader(b) { return b.length > 2 && (b[0] & 0x0f) === 8 && (((b[0] << 8) | b[1]) % 31) === 0; }
+  async function dsInflate(bytes, fmt) {
+    const ds = new DecompressionStream(fmt);
+    const stream = new Blob([bytes]).stream().pipeThrough(ds);
+    const ab = await new Response(stream).arrayBuffer();
+    return new Uint8Array(ab);
+  }
+  async function inflateZlib(bytes) {
+    const hdr = zlibHasHeader(bytes);
+    if (typeof DecompressionStream === 'function') {
+      try { return await dsInflate(bytes, hdr ? 'deflate' : 'deflate-raw'); } catch (e) { /* fall through */ }
+      if (hdr) { try { return await dsInflate(bytes.subarray(2), 'deflate-raw'); } catch (e) { /* fall through */ } }
+    }
+    try { return inflateRaw(hdr ? bytes.subarray(2) : bytes); }
+    catch (e) { return inflateRaw(bytes); }
+  }
+
+  /* ---------------- pdf filters ---------------- */
+  function asciiHexDecode(b) {
+    const s = bytesToLatin1(b);
+    let hex = '';
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '>') break;
+      if (/[0-9A-Fa-f]/.test(c)) hex += c;
+    }
+    if (hex.length % 2) hex += '0';
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+  function ascii85Decode(b) {
+    const s = bytesToLatin1(b);
+    const out = [];
+    let i = 0;
+    if (s.slice(0, 2) === '<~') i = 2;
+    let group = [];
+    for (; i < s.length; i++) {
+      const c = s[i];
+      if (c === '~') break;
+      if (/\s/.test(c)) continue;
+      if (c === 'z' && group.length === 0) { out.push(0, 0, 0, 0); continue; }
+      const v = s.charCodeAt(i) - 33;
+      if (v < 0 || v > 84) continue;
+      group.push(v);
+      if (group.length === 5) {
+        let n = 0;
+        for (const g of group) n = n * 85 + g;
+        out.push((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
+        group = [];
+      }
+    }
+    if (group.length) {
+      const want = group.length;
+      while (group.length < 5) group.push(84);
+      let n = 0;
+      for (const g of group) n = n * 85 + g;
+      const bytes = [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+      out.push(...bytes.slice(0, want - 1));
+    }
+    return Uint8Array.from(out);
+  }
+  function runLengthDecode(b) {
+    const out = [];
+    let i = 0;
+    while (i < b.length) {
+      const n = b[i++];
+      if (n === 128) break;
+      if (n < 128) { for (let k = 0; k <= n && i < b.length; k++) out.push(b[i++]); }
+      else { const v = b[i++]; for (let k = 0; k < 257 - n; k++) out.push(v); }
+    }
+    return Uint8Array.from(out);
+  }
+  function applyPredictor(data, parms) {
+    if (!parms) return data;
+    const pred = +(parms.Predictor || 1);
+    if (pred < 10) return data;
+    const colors = +(parms.Colors || 1), bpc = +(parms.BitsPerComponent || 8), cols = +(parms.Columns || 1);
+    const bpp = Math.max(1, Math.ceil((colors * bpc) / 8));
+    const rowLen = Math.ceil((colors * bpc * cols) / 8);
+    const stride = rowLen + 1;
+    const rows = Math.floor(data.length / stride);
+    const out = new Uint8Array(rows * rowLen);
+    const prior = new Uint8Array(rowLen);
+    let p = 0;
+    for (let r = 0; r < rows; r++) {
+      const ft = data[p++];
+      const row = data.subarray(p, p + rowLen);
+      p += rowLen;
+      const cur = out.subarray(r * rowLen, (r + 1) * rowLen);
+      for (let i = 0; i < rowLen; i++) {
+        const left = i >= bpp ? cur[i - bpp] : 0;
+        const up = prior[i];
+        const ul = i >= bpp ? prior[i - bpp] : 0;
+        let v = row[i];
+        if (ft === 1) v = (v + left) & 255;
+        else if (ft === 2) v = (v + up) & 255;
+        else if (ft === 3) v = (v + ((left + up) >> 1)) & 255;
+        else if (ft === 4) {
+          const pa = Math.abs(up - ul), pb = Math.abs(left - ul), pc = Math.abs(left + up - 2 * ul);
+          v = (v + (pa <= pb && pa <= pc ? left : pb <= pc ? up : ul)) & 255;
+        }
+        cur[i] = v;
+      }
+      prior.set(cur);
+    }
+    return out;
+  }
+
+  /* ---------------- small pdf helpers ---------------- */
+  function dictEntry(dict, key) {
+    if (!dict) return null;
+    const re = new RegExp('/' + key + '(?=[\\s/\\[\\]<>(){}%]|$)');
+    const m = re.exec(dict);
+    if (!m) return null;
+    let p = m.index + m[0].length;
+    while (p < dict.length && /\s/.test(dict[p])) p++;
+    if (dict.startsWith('<<', p)) {
+      let depth = 0, q = p;
+      while (q < dict.length) {
+        if (dict.startsWith('<<', q)) { depth++; q += 2; }
+        else if (dict.startsWith('>>', q)) { depth--; q += 2; if (!depth) return { type: 'dict', text: dict.slice(p, q) }; }
+        else q++;
+      }
+      return { type: 'dict', text: dict.slice(p) };
+    }
+    if (dict[p] === '[') {
+      let depth = 0, q = p;
+      while (q < dict.length) { if (dict[q] === '[') depth++; else if (dict[q] === ']') { depth--; if (!depth) { q++; break; } } q++; }
+      return { type: 'array', text: dict.slice(p, q) };
+    }
+    const ref = /^(\d+)\s+(\d+)\s+R/.exec(dict.slice(p, p + 40));
+    if (ref) return { type: 'ref', num: +ref[1] };
+    if (dict[p] === '/') {
+      const nm = /^\/([^\s/\[\]<>(){}%]+)/.exec(dict.slice(p, p + 200));
+      if (nm) return { type: 'name', value: nm[1] };
+    }
+    const num = /^[-+]?[\d.]+/.exec(dict.slice(p, p + 40));
+    if (num) return { type: 'num', value: parseFloat(num[0]) };
+    return null;
+  }
+  function dictNum(dict, key) { const e = dictEntry(dict, key); return e && (e.type === 'num') ? e.value : null; }
+  function dictRefNum(dict, key) { const e = dictEntry(dict, key); return e && e.type === 'ref' ? e.num : null; }
+  function dictIsType(dict, type) { return new RegExp('/Type\\s*/' + type + '(?![A-Za-z])').test(dict || ''); }
+
+  const WINANSI = {
+    0x80: '\u20AC', 0x82: '\u201A', 0x83: '\u0192', 0x84: '\u201E', 0x85: '\u2026', 0x86: '\u2020', 0x87: '\u2021',
+    0x88: '\u02C6', 0x89: '\u2030', 0x8A: '\u0160', 0x8B: '\u2039', 0x8C: '\u0152', 0x8E: '\u017D', 0x91: '\u2018',
+    0x92: '\u2019', 0x93: '\u201C', 0x94: '\u201D', 0x95: '\u2022', 0x96: '\u2013', 0x97: '\u2014', 0x98: '\u02DC',
+    0x99: '\u2122', 0x9A: '\u0161', 0x9B: '\u203A', 0x9C: '\u0153', 0x9E: '\u017E', 0x9F: '\u0178'
+  };
+
+  /* ---------------- ToUnicode CMap ---------------- */
+  function hexToUnicode(hex) {
+    if (!hex) return '';
+    let s = '';
+    for (let i = 0; i + 4 <= hex.length; i += 4) s += String.fromCharCode(parseInt(hex.substr(i, 4), 16));
+    if (!s && hex.length) s = String.fromCharCode(parseInt(hex, 16));
+    return s;
+  }
+  function incUnicode(s, n) {
+    if (!s) return s;
+    return s.slice(0, -1) + String.fromCharCode(s.charCodeAt(s.length - 1) + n);
+  }
+  function parseToUnicode(text) {
+    const map = new Map();
+    let codeLen = 1;
+    const cs = /begincodespacerange([\s\S]*?)endcodespacerange/.exec(text);
+    if (cs) {
+      const m = /<([0-9A-Fa-f]+)>/.exec(cs[1]);
+      if (m) codeLen = Math.max(1, Math.round(m[1].length / 2));
+    }
+    for (const blk of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
+      for (const m of blk[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>/g)) {
+        map.set(parseInt(m[1], 16), hexToUnicode(m[2]));
+      }
+    }
+    for (const blk of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
+      const re = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([\s\S]*?)\])/g;
+      let m;
+      while ((m = re.exec(blk[1]))) {
+        const lo = parseInt(m[1], 16), hi = parseInt(m[2], 16);
+        if (m[3] !== undefined) {
+          const base = hexToUnicode(m[3]);
+          for (let c = lo; c <= hi && c - lo < 65536; c++) map.set(c, incUnicode(base, c - lo));
+        } else if (m[4] !== undefined) {
+          const items = [...m[4].matchAll(/<([0-9A-Fa-f]+)>/g)].map(x => hexToUnicode(x[1]));
+          for (let c = lo; c <= hi && c - lo < items.length; c++) map.set(c, items[c - lo]);
+        }
+      }
+    }
+    return { map, codeLen };
+  }
+
+  /* ---------------- content tokenizer ---------------- */
+  function tokenize(s) {
+    const out = [];
+    let i = 0;
+    const n = s.length;
+    const isDelim = c => c <= 0x20 || c === 0x2f || c === 0x5b || c === 0x5d || c === 0x3c || c === 0x3e || c === 0x28 || c === 0x29 || c === 0x7b || c === 0x7d || c === 0x25;
+    while (i < n) {
+      const c = s.charCodeAt(i);
+      if (c === 0x25) { while (i < n && s[i] !== '\n' && s[i] !== '\r') i++; continue; }
+      if (c <= 0x20) { i++; continue; }
+      if (c === 0x28) {
+        i++;
+        let depth = 1, buf = '';
+        while (i < n && depth > 0) {
+          const ch = s[i];
+          if (ch === '\\') {
+            i++;
+            const e = s[i];
+            if (e === 'n') { buf += '\n'; i++; }
+            else if (e === 'r') { buf += '\r'; i++; }
+            else if (e === 't') { buf += '\t'; i++; }
+            else if (e === 'b') { buf += '\b'; i++; }
+            else if (e === 'f') { buf += '\f'; i++; }
+            else if (e === '(') { buf += '('; i++; }
+            else if (e === ')') { buf += ')'; i++; }
+            else if (e === '\\') { buf += '\\'; i++; }
+            else if (e === '\n') { i++; }
+            else if (e === '\r') { i++; if (s[i] === '\n') i++; }
+            else if (e >= '0' && e <= '7') {
+              let oct = '', k = 0;
+              while (k < 3 && s[i] >= '0' && s[i] <= '7') { oct += s[i]; i++; k++; }
+              buf += String.fromCharCode(parseInt(oct, 8) & 0xff);
+            } else { buf += e === undefined ? '' : e; i++; }
+          } else if (ch === '(') { depth++; buf += '('; i++; }
+          else if (ch === ')') { depth--; if (depth > 0) buf += ')'; i++; }
+          else { buf += ch; i++; }
+        }
+        out.push({ t: 'str', v: buf });
+        continue;
+      }
+      if (c === 0x3c) {
+        if (s[i + 1] === '<') { out.push({ t: '<<' }); i += 2; continue; }
+        i++;
+        let hex = '';
+        while (i < n && s[i] !== '>') { hex += s[i]; i++; }
+        i++;
+        hex = hex.replace(/[^0-9A-Fa-f]/g, '');
+        if (hex.length % 2) hex += '0';
+        let buf = '';
+        for (let k = 0; k < hex.length; k += 2) buf += String.fromCharCode(parseInt(hex.substr(k, 2), 16));
+        out.push({ t: 'str', v: buf });
+        continue;
+      }
+      if (c === 0x3e) { if (s[i + 1] === '>') { out.push({ t: '>>' }); i += 2; } else i++; continue; }
+      if (c === 0x5b) { out.push({ t: '[' }); i++; continue; }
+      if (c === 0x5d) { out.push({ t: ']' }); i++; continue; }
+      if (c === 0x7b || c === 0x7d) { i++; continue; }
+      if (c === 0x2f) {
+        i++;
+        let nm = '';
+        while (i < n && !isDelim(s.charCodeAt(i))) { nm += s[i]; i++; }
+        out.push({ t: 'name', v: nm.replace(/#([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))) });
+        continue;
+      }
+      let j = i;
+      while (j < n && !isDelim(s.charCodeAt(j)) && s.charCodeAt(j) !== 0x25) j++;
+      if (j === i) { i++; continue; }
+      const word = s.slice(i, j);
+      i = j;
+      const numv = Number(word);
+      if (!isNaN(numv) && /^[-+]?(\d+\.?\d*|\.\d+)$/.test(word)) out.push({ t: 'num', v: numv });
+      else out.push({ t: 'op', v: word });
+    }
+    return out;
+  }
+
+  /* ---------------- PDF document ---------------- */
+  class PdfDoc {
+    constructor(bytes) {
+      this.bytes = bytes;
+      this.raw = bytesToLatin1(bytes);
+      this.objs = new Map();
+      this.trailer = '';
+      this.scan();
+    }
+    scan() {
+      const raw = this.raw;
+      const rx = /(\d+)\s+(\d+)\s+obj\b/g;
+      let m;
+      while ((m = rx.exec(raw)) !== null) {
+        const num = +m[1];
+        const bodyStart = rx.lastIndex;
+        const endobj = raw.indexOf('endobj', bodyStart);
+        const limit = endobj === -1 ? Math.min(raw.length, bodyStart + 8000000) : endobj;
+        const seg = raw.slice(bodyStart, limit);
+        const sIdx = seg.search(/\bstream[\r\n]/);
+        let dict = seg, ds = -1, de = -1;
+        if (sIdx >= 0) {
+          dict = seg.slice(0, sIdx);
+          let p = bodyStart + sIdx + 6;
+          if (raw[p] === '\r') p++;
+          if (raw[p] === '\n') p++;
+          let end = raw.indexOf('endstream', p);
+          if (end === -1) end = limit;
+          const lenE = dictEntry(dict, 'Length');
+          if (lenE && lenE.type === 'num' && lenE.value > 0 && p + lenE.value <= raw.length && Math.abs((p + lenE.value) - end) < 4) end = p + lenE.value;
+          ds = p; de = end;
+          while (de > ds && (raw[de - 1] === '\n' || raw[de - 1] === '\r')) de--;
+        }
+        this.objs.set(num, { num, dict, ds, de });
+      }
+      const roots = [...raw.matchAll(/\/Root\s+(\d+)\s+\d+\s+R/g)];
+      if (roots.length) this.trailer = '/Root ' + roots[roots.length - 1][1] + ' 0 R';
+      this.root = roots.length ? +roots[roots.length - 1][1] : null;
+      this.encrypted = /\/Encrypt\s+\d+\s+\d+\s+R/.test(raw);
+    }
+    obj(num) { return this.objs.get(num) || null; }
+    dictOf(node) { return node ? node.dict : ''; }
+    resolveDict(dict, key) {
+      const e = dictEntry(dict, key);
+      if (!e) return null;
+      if (e.type === 'dict') return e.text;
+      if (e.type === 'ref') { const o = this.obj(e.num); return o ? o.dict : null; }
+      return null;
+    }
+    async streamOf(node) {
+      if (!node || node.ds < 0) return null;
+      const dict = node.dict;
+      let data = this.bytes.subarray(node.ds, node.de);
+      const fEntry = dictEntry(dict, 'Filter');
+      let filters = [];
+      if (fEntry) {
+        if (fEntry.type === 'name') filters = [fEntry.value];
+        else if (fEntry.type === 'array') filters = [...fEntry.text.matchAll(/\/([A-Za-z0-9]+)/g)].map(x => x[1]);
+      }
+      const pEntry = dictEntry(dict, 'DecodeParms');
+      let parms = null;
+      if (pEntry) {
+        if (pEntry.type === 'dict') parms = pEntry.text;
+        else if (pEntry.type === 'ref') { const o = this.obj(pEntry.num); parms = o ? o.dict : null; }
+        else if (pEntry.type === 'array') { const first = /<<([\s\S]*?)>>/.exec(pEntry.text); parms = first ? first[1] : null; }
+      }
+      for (const f of filters) {
+        if (f === 'FlateDecode' || f === 'Fl') { data = await inflateZlib(data); data = applyPredictor(data, parms ? { Predictor: dictNum(parms, 'Predictor'), Colors: dictNum(parms, 'Colors'), BitsPerComponent: dictNum(parms, 'BitsPerComponent'), Columns: dictNum(parms, 'Columns') } : null); }
+        else if (f === 'ASCIIHexDecode' || f === 'AHx') data = asciiHexDecode(data);
+        else if (f === 'ASCII85Decode' || f === 'A85') data = ascii85Decode(data);
+        else if (f === 'RunLengthDecode' || f === 'RL') data = runLengthDecode(data);
+        else throw new Error('unsupported filter ' + f);
+      }
+      return data;
+    }
+    async expandObjectStreams() {
+      const list = [...this.objs.values()];
+      for (const o of list) {
+        if (!dictIsType(o.dict, 'ObjStm') || o.ds < 0) continue;
+        let data;
+        try { data = await this.streamOf(o); } catch (e) { continue; }
+        if (!data) continue;
+        const s = bytesToLatin1(data);
+        const N = dictNum(o.dict, 'N') || 0, first = dictNum(o.dict, 'First') || 0;
+        const ids = s.slice(0, first).trim().split(/\s+/).map(Number);
+        for (let i = 0; i < N; i++) {
+          const num = ids[i * 2], off = ids[i * 2 + 1];
+          if (!num || off === undefined) continue;
+          const start = first + off;
+          const nextOff = i + 1 < N ? first + ids[(i + 1) * 2 + 1] : s.length;
+          if (this.objs.has(num)) continue;
+          this.objs.set(num, { num, dict: s.slice(start, nextOff), ds: -1, de: -1 });
+        }
+      }
+    }
+    pages() {
+      const out = [];
+      if (this.root != null) {
+        const cat = this.obj(this.root);
+        if (cat) {
+          const pagesRef = dictRefNum(cat.dict, 'Pages');
+          this.walk(pagesRef, out, 0);
+        }
+      }
+      if (!out.length) {
+        for (const o of this.objs.values()) if (dictIsType(o.dict, 'Page')) out.push(o);
+        out.sort((a, b) => a.num - b.num);
+      }
+      return out;
+    }
+    walk(ref, out, depth) {
+      if (ref == null || depth > 40) return;
+      const node = this.obj(ref);
+      if (!node) return;
+      const kids = dictEntry(node.dict, 'Kids');
+      if (kids && kids.type === 'array') {
+        const refs = [...kids.text.matchAll(/(\d+)\s+\d+\s+R/g)].map(m => +m[1]);
+        for (const r of refs) this.walk(r, out, depth + 1);
+        return;
+      }
+      if (dictIsType(node.dict, 'Page')) out.push(node);
+    }
+    async pageContent(page) {
+      const c = dictEntry(page.dict, 'Contents');
+      if (!c) return '';
+      const parts = [];
+      const nums = c.type === 'ref' ? [c.num] : c.type === 'array' ? [...c.text.matchAll(/(\d+)\s+\d+\s+R/g)].map(m => +m[1]) : [];
+      for (const n of nums) {
+        const o = this.obj(n);
+        if (!o) continue;
+        try { const d = await this.streamOf(o); if (d) parts.push(bytesToLatin1(d)); } catch (e) { /* skip broken stream */ }
+      }
+      return parts.join('\n');
+    }
+    async pageFonts(page) {
+      let res = this.resolveDict(page.dict, 'Resources');
+      if (!res && this.root != null) {
+        const cat = this.obj(this.root);
+        const pagesRef = cat ? dictRefNum(cat.dict, 'Pages') : null;
+        const pagesNode = pagesRef != null ? this.obj(pagesRef) : null;
+        if (pagesNode) res = this.resolveDict(pagesNode.dict, 'Resources');
+      }
+      if (!res) return {};
+      const fontDict = this.resolveDict(res, 'Font');
+      if (!fontDict) return {};
+      const out = {};
+      for (const m of fontDict.matchAll(/\/([^\s/\[\]<>(){}]+)\s+(\d+)\s+\d+\s+R/g)) {
+        const name = m[1], num = +m[2];
+        const node = this.obj(num);
+        if (!node) continue;
+        const font = { twoByte: false, map: null, widths: null, firstChar: 0 };
+        font.twoByte = /\/Subtype\s*\/Type0/.test(node.dict);
+        const tuRef = dictRefNum(node.dict, 'ToUnicode');
+        if (tuRef != null) {
+          const tuNode = this.obj(tuRef);
+          try {
+            const d = await this.streamOf(tuNode);
+            if (d) {
+              const cm = parseToUnicode(bytesToLatin1(d));
+              font.map = cm.map;
+              if (cm.codeLen === 2) font.twoByte = true;
+            }
+          } catch (e) { /* keep going without unicode map */ }
+        }
+        if (!font.map && font.twoByte) {
+          const enc = dictEntry(node.dict, 'Encoding');
+          if (enc && enc.type === 'name' && /UCS2|UTF16/i.test(enc.value)) font.ucs2 = true;
+        }
+        const wEntry = dictEntry(node.dict, 'Widths');
+        if (wEntry && wEntry.type === 'array') {
+          font.widths = wEntry.text.replace(/[\[\]]/g, '').trim().split(/\s+/).map(Number);
+          font.firstChar = dictNum(node.dict, 'FirstChar') || 0;
+        }
+        font.widthOf = (code) => {
+          if (font.widths && code >= font.firstChar && code - font.firstChar < font.widths.length) {
+            const w = font.widths[code - font.firstChar];
+            if (isFinite(w) && w > 0) return w / 1000;
+          }
+          if (font.twoByte) {
+            const u = font.map ? font.map.get(code) : (font.ucs2 ? String.fromCharCode(code) : null);
+            if (u && u.charCodeAt(0) > 0x2E7F) return 1;
+            return 0.52;
+          }
+          return 0.5;
+        };
+        out[name] = font;
+      }
+      return out;
+    }
+    async pageItems(page) {
+      const content = await this.pageContent(page);
+      if (!content) return [];
+      const fonts = await this.pageFonts(page);
+      const toks = tokenize(content);
+      const items = [];
+      let tm = [1, 0, 0, 1, 0, 0];
+      let ctm = [1, 0, 0, 1, 0, 0];
+      let fontSize = 10, leading = 0, charSpace = 0, wordSpace = 0, hScale = 1, rise = 0, fontName = null;
+      let stack = [];
+      const ops = [];
+      const mul = (m, n) => [
+        m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3],
+        m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3],
+        m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]
+      ];
+      const show = (str) => {
+        const f = fonts[fontName] || null;
+        let text = '', adv = 0;
+        if (f && f.twoByte) {
+          for (let i = 0; i + 1 < str.length; i += 2) {
+            const code = (str.charCodeAt(i) << 8) | str.charCodeAt(i + 1);
+            const ch = f.map ? f.map.get(code) : (f.ucs2 ? String.fromCharCode(code) : undefined);
+            if (ch) text += ch;
+            adv += f.widthOf(code) * fontSize * hScale + charSpace;
+          }
+        } else {
+          for (let i = 0; i < str.length; i++) {
+            const code = str.charCodeAt(i) & 0xff;
+            let ch;
+            if (f && f.map && f.map.has(code)) ch = f.map.get(code);
+            else if (code < 0x80) ch = String.fromCharCode(code);
+            else ch = WINANSI[code] || String.fromCharCode(code);
+            if (ch) text += ch;
+            adv += f ? f.widthOf(code) * fontSize * hScale + charSpace + wordSpace : 0.5 * fontSize * hScale;
+          }
+        }
+        const dev = [tm[4] * ctm[0] + tm[5] * ctm[2] + ctm[4], tm[4] * ctm[1] + tm[5] * ctm[3] + ctm[5]];
+        const scaleY = Math.hypot(ctm[2], ctm[3]) || 1;
+        const scaleX = Math.hypot(ctm[0], ctm[1]) || 1;
+        const clean = text.replace(/\s+/g, ' ').trim();
+        if (clean) items.push({ x: dev[0], y: dev[1] + rise * scaleY, w: adv * scaleX, text: clean, size: Math.max(4, fontSize * scaleY) });
+        tm = [tm[0], tm[1], tm[2], tm[3], tm[4] + adv * tm[0], tm[5] + adv * tm[1]];
+      };
+      let i = 0;
+      while (i < toks.length) {
+        const t = toks[i];
+        if (t.t === '[') {
+          const arr = [];
+          i++;
+          while (i < toks.length && toks[i].t !== ']') {
+            if (toks[i].t === 'str' || toks[i].t === 'num') arr.push(toks[i]);
+            i++;
+          }
+          ops.push({ t: 'array', v: arr });
+          i++;
+          continue;
+        }
+        if (t.t === '<<') {
+          let depth = 1; i++;
+          while (i < toks.length && depth > 0) { if (toks[i].t === '<<') depth++; else if (toks[i].t === '>>') depth--; i++; }
+          continue;
+        }
+        if (t.t !== 'op') { ops.push(t); i++; continue; }
+        const op = t.v;
+        if (op === 'BT') { tm = [1, 0, 0, 1, 0, 0]; }
+        else if (op === 'Tf') { const nm = ops.find(o => o.t === 'name'); const sz = ops.find(o => o.t === 'num'); if (nm) fontName = nm.v; if (sz) fontSize = sz.v; }
+        else if (op === 'Tm') { const v = ops.filter(o => o.t === 'num').slice(-6).map(o => o.v); if (v.length === 6) { tm = v; } }
+        else if (op === 'Td' || op === 'TD') {
+          const v = ops.filter(o => o.t === 'num').map(o => o.v);
+          const tx = v[0] || 0, ty = v[1] || 0;
+          if (op === 'TD') leading = -ty;
+          tm = [tm[0], tm[1], tm[2], tm[3], tm[4] + tx * tm[0] + ty * tm[2], tm[5] + tx * tm[1] + ty * tm[3]];
+        }
+        else if (op === 'T*') { tm = [tm[0], tm[1], tm[2], tm[3], tm[4] - leading * tm[2], tm[5] - leading * tm[3]]; }
+        else if (op === 'TL') { const v = ops.find(o => o.t === 'num'); if (v) leading = v.v; }
+        else if (op === 'Tc') { const v = ops.find(o => o.t === 'num'); if (v) charSpace = v.v; }
+        else if (op === 'Tw') { const v = ops.find(o => o.t === 'num'); if (v) wordSpace = v.v; }
+        else if (op === 'Tz') { const v = ops.find(o => o.t === 'num'); if (v) hScale = v.v / 100; }
+        else if (op === 'Ts') { const v = ops.find(o => o.t === 'num'); if (v) rise = v.v; }
+        else if (op === 'Tj') { const s = ops.find(o => o.t === 'str'); if (s) show(s.v); }
+        else if (op === 'TJ') {
+          const a = ops.find(o => o.t === 'array');
+          if (a) for (const el of a.v) {
+            if (el.t === 'str') show(el.v);
+            else tm = [tm[0], tm[1], tm[2], tm[3], tm[4] - (el.v / 1000) * fontSize * hScale * tm[0], tm[5] - (el.v / 1000) * fontSize * hScale * tm[1]];
+          }
+        }
+        else if (op === "'") { const s = ops.find(o => o.t === 'str'); tm = [tm[0], tm[1], tm[2], tm[3], tm[4] - leading * tm[2], tm[5] - leading * tm[3]]; if (s) show(s.v); }
+        else if (op === '"') { const s = ops.filter(o => o.t === 'str').pop(); tm = [tm[0], tm[1], tm[2], tm[3], tm[4] - leading * tm[2], tm[5] - leading * tm[3]]; if (s) show(s.v); }
+        else if (op === 'cm') { const v = ops.filter(o => o.t === 'num').slice(-6).map(o => o.v); if (v.length === 6) ctm = mul(v, ctm); }
+        else if (op === 'q') { stack.push([ctm.slice(), tm.slice(), fontSize, leading, charSpace, wordSpace, hScale, rise, fontName]); }
+        else if (op === 'Q') {
+          const s = stack.pop();
+          if (s) { ctm = s[0]; tm = s[1]; fontSize = s[2]; leading = s[3]; charSpace = s[4]; wordSpace = s[5]; hScale = s[6]; rise = s[7]; fontName = s[8]; }
+        }
+        ops.length = 0;
+        i++;
+      }
+      return items;
+    }
+    async allItems() {
+      await this.expandObjectStreams();
+      const pages = this.pages();
+      const out = [];
+      for (const p of pages) out.push(await this.pageItems(p));
+      return out;
+    }
+  }
+
+  /* ---------------- geometry -> rows ---------------- */
+  function itemsToRows(items) {
+    if (!items.length) return [];
+    const sorted = items.slice().sort((a, b) => (b.y - a.y) || (a.x - b.x));
+    const rows = [];
+    for (const it of sorted) {
+      const tol = Math.max(1.6, it.size * 0.5);
+      const last = rows[rows.length - 1];
+      if (last && Math.abs(last.baseY - it.y) <= tol) {
+        last.items.push(it);
+        last.baseY = (last.baseY * (last.items.length - 1) + it.y) / last.items.length;
+      } else rows.push({ baseY: it.y, items: [it] });
+    }
+    for (const r of rows) {
+      r.items.sort((a, b) => a.x - b.x);
+      const cells = [];
+      for (const it of r.items) {
+        const prev = cells[cells.length - 1];
+        const sz = it.size || 9;
+        if (prev) {
+          const gap = it.x - (prev.x + prev.w);
+          if (gap < sz * 0.75 && gap > -sz * 0.35) {
+            prev.text += (gap > sz * 0.16 ? ' ' : '') + it.text;
+            prev.w = it.x + it.w - prev.x;
+            continue;
+          }
+        }
+        cells.push({ x: it.x, text: it.text, w: Math.max(it.w, sz * 0.4) });
+      }
+      r.cells = cells.filter(c => c.text !== '');
+      r.text = r.cells.map(c => c.text).join('  ');
+      r.size = r.items.reduce((s, x) => s + x.size, 0) / r.items.length;
+    }
+    return rows;
+  }
+
+  /* ---------------- statement table ---------------- */
+  const HD = [
+    { key: 'date', re: /^(거래일시|거래일자|거래일|일시|일자|날짜|date|posting date|transaction date|txn date|value date)$/ },
+    { key: 'desc', re: /^(적요|내용|거래내용|상세|상대|받는분|보낸분|거래처|description|memo|particulars|details|item|narration|payee)$/ },
+    { key: 'out', re: /^(출금|출금액|지급|지급액|인출|withdrawal|withdrawals|debit|debits|paid out|money out)$/ },
+    { key: 'in', re: /^(입금|입금액|수입|deposit|deposits|credit|credits|money in)$/ },
+    { key: 'amount', re: /^(금액|거래금액|승인금액|amount|transaction amount|amt|value)$/ },
+    { key: 'balance', re: /^(잔액|잔고|balance|running balance|remaining)$/ },
+    { key: 'skip', re: /^(qty|quantity|수량|rate|단가|unit price|vat|세액|수수료|fee|no|no\.|번호|index)$/ },
+    { key: 'total', re: /^(total|합계|총액|소계|subtotal)$/ }
+  ];
+  function headerType(text) {
+    const t = text.toLowerCase().replace(/[\s:：()\[\]]/g, '').replace(/[.。]$/, '');
+    for (const h of HD) if (h.re.test(t)) return h.key;
+    return null;
+  }
+  function normDate(s) {
+    if (!s) return '';
+    let m = /(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/.exec(s);
+    if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+    m = /(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(s);
+    if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+    m = /(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{4})/.exec(s);
+    if (m) {
+      const a = +m[1], b = +m[2];
+      const mm = a > 12 ? b : a, dd = a > 12 ? a : b;
+      return m[3] + '-' + pad2(mm) + '-' + pad2(dd);
+    }
+    m = /(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{2})(?!\d)/.exec(s);
+    if (m) {
+      const a = +m[1], b = +m[2];
+      const mm = a > 12 ? b : a, dd = a > 12 ? a : b;
+      return '20' + m[3] + '-' + pad2(mm) + '-' + pad2(dd);
+    }
+    const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    m = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i.exec(s);
+    if (m) return m[3] + '-' + pad2(MON[m[1].slice(0, 3).toLowerCase()]) + '-' + pad2(m[2]);
+    m = /(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{4})/i.exec(s);
+    if (m) return m[3] + '-' + pad2(MON[m[2].slice(0, 3).toLowerCase()]) + '-' + pad2(m[1]);
+    return '';
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  const DATE_RE = /(\d{4}\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2}|\d{1,2}\s*[.\-\/]\s*\d{1,2}\s*[.\-\/]\s*\d{2,4}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}\b)/i;
+  const AMT_RE = /[₩$€£]?\s?\(?-?\d{1,3}(?:[,\u00A0]\d{3})+(?:\.\d{1,2})?\)?|[₩$€£]?\s?-?\d+\.\d{2}\b/g;
+
+  function parseAmount(s) {
+    if (s == null) return null;
+    let t = String(s).replace(/[₩$€£\s\u00A0원]/g, '');
+    if (!t) return null;
+    let neg = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+    if (t.startsWith('-')) { neg = true; t = t.slice(1); }
+    if (t.endsWith('-')) { neg = true; t = t.slice(0, -1); }
+    if (!/^[\d.,]+$/.test(t)) return null;
+    let v;
+    const lc = t.lastIndexOf(','), ld = t.lastIndexOf('.');
+    if (lc >= 0 && ld >= 0) {
+      if (lc > ld) v = parseFloat(t.replace(/\./g, '').replace(',', '.'));
+      else v = parseFloat(t.replace(/,/g, ''));
+    } else if (lc >= 0) {
+      const dec = t.length - lc - 1;
+      v = dec === 2 ? parseFloat(t.replace(',', '.')) : parseFloat(t.replace(/,/g, ''));
+    } else v = parseFloat(t);
+    if (!isFinite(v)) return null;
+    return { value: Math.abs(v), neg };
+  }
+
+  function detectCurrency(text) {
+    if (/[₩]|KRW|원\b|외화|원화/.test(text)) return { code: 'KRW', symbol: '₩', locale: 'ko-KR' };
+    if (/\$|USD/.test(text)) return { code: 'USD', symbol: '$', locale: 'en-US' };
+    if (/€|EUR/.test(text)) return { code: 'EUR', symbol: '€', locale: 'de-DE' };
+    if (/£|GBP/.test(text)) return { code: 'GBP', symbol: '£', locale: 'en-GB' };
+    if (/[가-힣]/.test(text)) return { code: 'KRW', symbol: '₩', locale: 'ko-KR' };
+    return { code: 'USD', symbol: '$', locale: 'en-US' };
+  }
+
+  function tableFromRows(rows, defaultDir) {
+    // 1) find a header row
+    let header = null, headerIdx = -1, cols = [];
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+      const r = rows[i];
+      const types = r.cells.map(c => headerType(c.text));
+      const hits = types.filter(Boolean).length;
+      if (hits >= 2 && types.some(t => t === 'date' || t === 'desc' || t === 'amount' || t === 'out' || t === 'in')) {
+        header = r; headerIdx = i;
+        cols = r.cells.map((c, k) => ({ key: types[k], x: c.x, w: c.w })).filter(c => c.key);
+        break;
+      }
+    }
+    const out = [];
+    if (header && cols.length >= 2) {
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r.cells.length) continue;
+        const low = r.text.toLowerCase();
+        if (/(^|\s)(total|subtotal|합계|총액|소계|balance carried|carried forward|이월)(\s|$)/.test(low)) continue;
+        const rec = {};
+        for (const c of r.cells) {
+          let best = null, bestD = Infinity;
+          for (const col of cols) {
+            const d = c.w >= 60 ? Math.abs(c.x - col.x) : Math.abs((c.x + c.w / 2) - (col.x + col.w / 2));
+            if (d < bestD) { bestD = d; best = col; }
+          }
+          if (!best) continue;
+          if (rec[best.key] === undefined) rec[best.key] = c.text;
+          else rec[best.key] += ' ' + c.text;
+        }
+        const amountText = rec.amount || rec.out || rec.in || '';
+        const amt = parseAmount(amountText);
+        if (!amt || amt.value === 0) continue;
+        const desc = (rec.desc || '').replace(/\s{2,}/g, ' ').trim();
+        let dir = defaultDir || 'out';
+        if (rec.in && parseAmount(rec.in)) dir = 'in';
+        else if (rec.out && parseAmount(rec.out)) dir = 'out';
+        if (amt.neg) dir = 'out';
+        out.push({ date: normDate(rec.date || r.text), desc: desc || (rec.date ? '' : r.text.trim()), dir, amount: amt.value });
+      }
+    }
+    if (out.length) return out;
+    // 2) fallback: per-line pattern matching
+    for (const r of rows) {
+      const text = r.text.replace(/\s{2,}/g, ' ');
+      if (!text) continue;
+      if (/(^|\s)(total|subtotal|합계|총액|소계)(\s|$)/i.test(text)) continue;
+      const dm = DATE_RE.exec(text);
+      if (!dm) continue;
+      const date = normDate(dm[0]);
+      const rest = text.slice(dm.index + dm[0].length);
+      const amounts = [];
+      let am;
+      AMT_RE.lastIndex = 0;
+      while ((am = AMT_RE.exec(rest)) !== null) {
+        if (rest[am.index + am[0].length] === '.') continue;
+        const p = parseAmount(am[0]);
+        if (p && p.value > 0) amounts.push({ text: am[0], ...p, idx: am.index });
+      }
+      if (!amounts.length) continue;
+      const pick = amounts[amounts.length - 1];
+      const descRaw = rest.slice(0, pick.idx).replace(/[₩$€£]/g, '').trim();
+      const dir = pick.neg ? 'out' : /(입금|deposit|credit|refund|환불)/i.test(descRaw) ? 'in' : (defaultDir || 'out');
+      out.push({ date, desc: descRAW(descRaw), dir, amount: pick.value });
+    }
+    return out;
+  }
+  function descRAW(s) { return s.replace(/\s{2,}/g, ' ').replace(/^[|\-–]\s*/, '').trim(); }
+  function headerHad(rec, key) { return Object.prototype.hasOwnProperty.call(rec, key); }
+
+  /* ---------------- categories ---------------- */
+  const CATS = ['income', 'food', 'grocery', 'transport', 'housing', 'subscription', 'shopping', 'health', 'travel', 'transfer', 'other'];
+  const CAT_RULES = [
+    ['income', /(급여|월급|상여|payroll|salary|프리랜스|외주|용역|인보이스|invoice|payout|royalt|정산금|중고거래\s*입금)/i],
+    ['housing', /(월세|임대|관리비|전기요금|가스요금|수도요금|도시가스|rent|landlord|utility|electric|water bill|gas bill|아파트|부동산)/i],
+    ['subscription', /(넷플릭스|유튜브\s*프리미엄|유튜브프리미엄|스포티파이|디즈니|왓챠|구독|netflix|spotify|youtube|adobe|notion|icloud|chatgpt|openai|subscription|membership|canva|dropbox)/i],
+    ['food', /(스타벅스|커피|카페|식당|김밥|분식|배달|쿠팡이츠|배민|맥도날드|버거|치킨|국밥|starbucks|cafe|coffee|restaurant|food|meal|bakery|diner|lunch|dinner|doordash|ubereats)/i],
+    ['grocery', /(이마트|홈플러스|코스트코|편의점|마트|농협\s*하나로|gs25|cu\b|mart|grocer|supermarket|costco|trader joe|whole foods)/i],
+    ['transport', /(택시|카카오\s*t|카카오t|지하철|버스|주유|주차|ktx|srt|uber|lyft|taxi|fuel|gas station|transit|parking|metro|toll|교통)/i],
+    ['shopping', /(쿠팡|아마존|무신사|올리브영|네이버쇼핑|지그재그|amazon|coupang|shop|store|uniqlo|zara|mall|ebay|etsy|ikea)/i],
+    ['health', /(병원|약국|의원|치과|한의원|clinic|pharmacy|hospital|dental|doctor|medical)/i],
+    ['travel', /(항공|호텔|숙소|airbnb|hotel|flight|booking\.com|airline|agoda|야놀자|여기어때)/i],
+    ['transfer', /(이체|송금|atm|출금|transfer|withdraw|cash)/i]
+  ];
+  function categorize(desc, dir) {
+    const s = (desc || '').trim();
+    for (const [key, re] of CAT_RULES) if (re.test(s)) return key;
+    if (dir === 'in') return 'income';
+    return 'other';
+  }
+
+  /* ---------------- analyze ---------------- */
+  async function analyzePdf(bytes) {
+    if (!bytes || bytes.length < 8) return { ok: false, reason: 'notpdf' };
+    const head = bytesToLatin1(bytes.subarray(0, 1024));
+    if (head.indexOf('%PDF') < 0) return { ok: false, reason: 'notpdf' };
+    const doc = new PdfDoc(bytes);
+    if (doc.encrypted) return { ok: false, reason: 'encrypted' };
+    let pages;
+    try { pages = await doc.allItems(); }
+    catch (e) { return { ok: false, reason: 'broken', detail: String(e && e.message || e) }; }
+    let chars = 0, pageCount = pages.length;
+    const rows = [];
+    let plain = '';
+    for (const items of pages) {
+      for (const it of items) { chars += it.text.length; plain += it.text + ' '; }
+      rows.push(...itemsToRows(items));
+    }
+    if (chars < 12) return { ok: false, reason: 'notext', pageCount, chars };
+    const invoiceCtx = /(invoice|amount due|bill to|청구서|인보이스|세금계산서)/i.test(plain) && !/(출금|withdrawal|debit|거래내역|statement)/i.test(plain);
+    const table = tableFromRows(rows, invoiceCtx ? 'in' : 'out');
+    const currency = detectCurrency(plain);
+    if (!table.length) return { ok: false, reason: 'norows', pageCount, chars, currency, plain: plain.slice(0, 1200) };
+    return { ok: true, rows: table, pageCount, chars, currency, plain: plain.slice(0, 1200) };
+  }
+
+  /* ---------------- csv ---------------- */
+  function csvCell(v) {
+    const s = v == null ? '' : String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function buildCsv(rows, headers) {
+    const lines = [headers.map(csvCell).join(',')];
+    for (const r of rows) {
+      lines.push([r.date, r.desc, r.type, (r.dir === 'out' ? -Math.abs(r.amount) : Math.abs(r.amount)), r.category]
+        .map(csvCell).join(','));
+    }
+    const body = lines.join('\r\n') + '\r\n';
+    const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+    const b = utf8(body);
+    const out = new Uint8Array(bom.length + b.length);
+    out.set(bom, 0); out.set(b, bom.length);
+    return out;
+  }
+
+  /* ---------------- xlsx ---------------- */
+  function xmlEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+  }
+  function colName(n) {
+    let s = '';
+    while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  function sheetCell(ref, style, opts) {
+    const { text, num, date } = opts || {};
+    if (num != null) return '<c r="' + ref + '" s="' + style + '"><v>' + num + '</v></c>';
+    if (date) return '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t>' + xmlEsc(date) + '</t></is></c>';
+    return '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(text == null ? '' : text) + '</t></is></c>';
+  }
+  function buildXlsx(rows, opts) {
+    const headers = opts.headers, sheet1 = opts.sheetName || 'Transactions', sheet2 = opts.summaryName || 'Summary';
+    let inTotal = 0, outTotal = 0;
+    const catTotals = {};
+    for (const r of rows) {
+      const v = Math.abs(r.amount || 0);
+      if (r.dir === 'in') inTotal += v; else outTotal += v;
+      catTotals[r.category] = (catTotals[r.category] || 0) + (r.dir === 'in' ? v : -v);
+    }
+    const widthCols = [12, 46, 10, 15, 14];
+    const rowsXml = [];
+    rowsXml.push('<row r="1" ht="22" customHeight="1">' + headers.map((h, i) => '<c r="' + colName(i + 1) + '1" s="1" t="inlineStr"><is><t>' + xmlEsc(h) + '</t></is></c>').join('') + '</row>');
+    rows.forEach((r, i) => {
+      const n = i + 2;
+      const d = r.dir === 'out' ? -Math.abs(r.amount) : Math.abs(r.amount);
+      rowsXml.push('<row r="' + n + '">' +
+        sheetCell('A' + n, 3, { text: r.date || '' }) +
+        sheetCell('B' + n, 0, { text: r.desc || '' }) +
+        sheetCell('C' + n, 3, { text: r.type || '' }) +
+        sheetCell('D' + n, 2, { num: d }) +
+        sheetCell('E' + n, 0, { text: r.category || '' }) +
+        '</row>');
+    });
+    const last = rows.length + 1;
+    const sheet1Xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<dimension ref="A1:E' + Math.max(1, last) + '"/>' +
+      '<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="16"/>' +
+      '<cols>' + widthCols.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
+      '<sheetData>' + rowsXml.join('') + '</sheetData>' +
+      (rows.length ? '<autoFilter ref="A1:E' + last + '"/>' : '') +
+      '</worksheet>';
+
+    const s2 = [];
+    let r = 1;
+    const put = (cells, style) => {
+      s2.push('<row r="' + r + '">' + cells.map((c, i) => sheetCell(colName(i + 1) + r, c.style == null ? (style || 0) : c.style, c)).join('') + '</row>');
+      r++;
+    };
+    put([{ text: 'StatementSheet', style: 2 }]);
+    put([{ text: opts.sourceName || '', style: 0 }]);
+    if (opts.generated) put([{ text: opts.generated, style: 0 }]);
+    put([]);
+    put([{ text: opts.t.in, style: 0 }, { text: '+', style: 0 }, { num: inTotal, style: 2 }]);
+    put([{ text: opts.t.out, style: 0 }, { text: '-', style: 0 }, { num: outTotal, style: 2 }]);
+    put([{ text: opts.t.net, style: 2 }, { text: '', style: 0 }, { num: inTotal - outTotal, style: 2 }]);
+    put([]);
+    put([{ text: opts.t.cat, style: 2 }]);
+    for (const [k, v] of Object.entries(catTotals).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))) {
+      put([{ text: (opts.catLabels && opts.catLabels[k]) || k, style: 0 }, { text: '', style: 0 }, { num: v, style: 2 }]);
+    }
+    put([]);
+    put([{ text: opts.t.rows, style: 0 }, { text: '', style: 0 }, { num: rows.length, style: 3 }]);
+    const sheet2Xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<dimension ref="A1:C' + Math.max(1, r - 1) + '"/>' +
+      '<cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="2" width="4" customWidth="1"/><col min="3" max="3" width="16" customWidth="1"/></cols>' +
+      '<sheetData>' + s2.join('') + '</sheetData></worksheet>';
+
+    const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]-#,##0.00"/></numFmts>' +
+      '<fonts count="3">' +
+      '<font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>' +
+      '<font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>' +
+      '</fonts>' +
+      '<fills count="3">' +
+      '<fill><patternFill patternType="none"/></fill>' +
+      '<fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF0B1526"/><bgColor indexed="64"/></patternFill></fill>' +
+      '</fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+      '<border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DCE6"/></bottom><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="4">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left"/></xf>' +
+      '</cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+      '</styleSheet>';
+
+    const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="' + xmlEsc(sheet1) + '" sheetId="1" r:id="rId1"/><sheet name="' + xmlEsc(sheet2) + '" sheetId="2" r:id="rId2"/></sheets>' +
+      '</workbook>';
+    const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+    const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+    const types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>';
+
+    return zipStore([
+      { name: '[Content_Types].xml', data: utf8(types) },
+      { name: '_rels/.rels', data: utf8(rels) },
+      { name: 'xl/workbook.xml', data: utf8(workbook) },
+      { name: 'xl/_rels/workbook.xml.rels', data: utf8(wbRels) },
+      { name: 'xl/styles.xml', data: utf8(styles) },
+      { name: 'xl/worksheets/sheet1.xml', data: utf8(sheet1Xml) },
+      { name: 'xl/worksheets/sheet2.xml', data: utf8(sheet2Xml) }
+    ]);
+  }
+
+  function zipStore(files) {
+    const chunks = [], central = [];
+    let offset = 0;
+    const dt = 0x0021;
+    for (const f of files) {
+      const name = utf8(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+      const lh = new Uint8Array(30 + name.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, dt, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(name, 30);
+      chunks.push(lh, data);
+      const ch = new Uint8Array(46 + name.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, dt, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true);
+      cv.setUint32(42, offset, true);
+      ch.set(name, 46);
+      central.push(ch);
+      offset += lh.length + data.length;
+    }
+    const cdSize = central.reduce((s, c) => s + c.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    const total = offset + cdSize + 22;
+    const out = new Uint8Array(total);
+    let p = 0;
+    for (const c of chunks) { out.set(c, p); p += c.length; }
+    for (const c of central) { out.set(c, p); p += c.length; }
+    out.set(eocd, p);
+    return out;
+  }
+
+  /* ---------------- sample PDFs ---------------- */
+  function pdfBuild(objects, rootNum) {
+    let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+    const offsets = {};
+    const nums = [...objects.keys()].sort((a, b) => a - b);
+    for (const n of nums) {
+      offsets[n] = out.length;
+      out += n + ' 0 obj\n' + objects.get(n) + '\nendobj\n';
+    }
+    const xref = out.length;
+    const max = nums[nums.length - 1];
+    out += 'xref\n0 ' + (max + 1) + '\n0000000000 65535 f \n';
+    for (let i = 1; i <= max; i++) out += (offsets[i] !== undefined ? String(offsets[i]).padStart(10, '0') + ' 00000 n \n' : '0000000000 65535 f \n');
+    out += 'trailer\n<< /Size ' + (max + 1) + ' /Root ' + rootNum + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return latin1ToBytes(out);
+  }
+  function encKr(text, gids) {
+    let hex = '';
+    for (const ch of text) {
+      if (!gids.has(ch)) gids.set(ch, gids.size + 1);
+      hex += gids.get(ch).toString(16).padStart(4, '0');
+    }
+    return '<' + hex + '>';
+  }
+  function escPdf(s) { return s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+
+  // Bank statement sample: a Type0 / Identity-H page with a ToUnicode CMap,
+  // the way Korean banks actually export PDFs.
+  function buildBankPdf() {
+    const W = 595, H = 842;
+    const gids = new Map();
+    const colOut = 400, colIn = 480, colBal = 560, colDesc = 150, colDate = 48;
+    const rowsData = [
+      ['2026-11-02', '월 급여 입금', '', '3,250,000', '5,120,400'],
+      ['2026-11-03', '카페 아메리카노', '5,600', '', '5,114,800'],
+      ['2026-11-04', '온라인 쇼핑 결제', '38,900', '', '5,075,900'],
+      ['2026-11-05', '택시 이용', '12,400', '', '5,063,500'],
+      ['2026-11-06', '스트리밍 정기구독', '13,500', '', '5,050,000'],
+      ['2026-11-08', '대형 마트 장보기', '86,300', '', '4,963,700'],
+      ['2026-11-10', '월세 자동이체', '850,000', '', '4,113,700'],
+      ['2026-11-12', '프리랜스 외주비', '', '1,200,000', '5,313,700'],
+      ['2026-11-15', '편의점 결제', '4,800', '', '5,308,900'],
+      ['2026-11-18', '관리비 (11월)', '142,000', '', '5,166,900'],
+      ['2026-11-21', '디지털 멤버십', '14,900', '', '5,152,000'],
+      ['2026-11-24', '병원 진료비', '32,000', '', '5,120,000'],
+      ['2026-11-27', '중고거래 입금', '', '45,000', '5,165,000']
+    ];
+    const ops = [];
+    const textW = (t, size) => [...t].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2000 ? size : size * 0.52), 0);
+    const put = (x, y, text, size) => {
+      ops.push('BT /F1 ' + size + ' Tf 1 0 0 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Tm ' + encKr(text, gids) + ' Tj ET');
+    };
+    const putR = (right, y, text, size) => put(right - textW(text, size), y, text, size);
+    // header band
+    ops.push('0.06 0.35 0.28 rg 0 800 595 42 re f');
+    put(colDate, 812, '샘플 은행', 15);
+    put(colDate + 78, 814, '거래내역조회', 10);
+    put(colDate, 780, '계좌번호 000-000-000000  |  조회기간 2026.11.01 ~ 2026.11.30  |  예금주 홍길동', 8);
+    ops.push('0.85 0.87 0.90 RG 0.8 w 48 766 m 547 766 l S');
+    const hy = 742;
+    put(colDate, hy, '거래일시', 8.5);
+    put(colDesc, hy, '적요', 8.5);
+    putR(colOut, hy, '출금', 8.5);
+    putR(colIn, hy, '입금', 8.5);
+    putR(colBal, hy, '잔액', 8.5);
+    let y = hy - 8;
+    rowsData.forEach((r, i) => {
+      y -= 16.5;
+      if (i % 2 === 1) ops.push('0.96 0.97 0.98 rg 48 ' + (y - 5).toFixed(2) + ' 499 16 re f');
+      put(colDate, y, r[0], 8.5);
+      put(colDesc, y, r[1], 8.5);
+      if (r[2]) putR(colOut, y, r[2], 8.5);
+      if (r[3]) putR(colIn, y, r[3], 8.5);
+      putR(colBal, y, r[4], 8.5);
+    });
+    y -= 26;
+    put(colDate, y, '위 거래내역은 조회 시점 기준입니다. 문의 1599-8000', 7.5);
+    const content = ops.join('\n');
+
+    // ToUnicode CMap
+    let cmap = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n';
+    const entries = [...gids.entries()];
+    for (let i = 0; i < entries.length; i += 100) {
+      const chunk = entries.slice(i, i + 100);
+      cmap += chunk.length + ' beginbfchar\n';
+      for (const [ch, gid] of chunk) {
+        let hex = '';
+        for (let k = 0; k < ch.length; k++) hex += ch.charCodeAt(k).toString(16).padStart(4, '0');
+        cmap += '<' + gid.toString(16).padStart(4, '0') + '> <' + hex + '>\n';
+      }
+      cmap += 'endbfchar\n';
+    }
+    cmap += 'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n';
+    const objs = new Map();
+    objs.set(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    objs.set(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    objs.set(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>');
+    objs.set(4, '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+    objs.set(5, '<< /Type /Font /Subtype /Type0 /BaseFont /NotoSansKR /Encoding /Identity-H /DescendantFonts [6 0 R] /ToUnicode 7 0 R >>');
+    objs.set(6, '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /NotoSansKR /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 1000 >>');
+    objs.set(7, '<< /Length ' + cmap.length + ' >>\nstream\n' + cmap + '\nendstream');
+    return pdfBuild(objs, 1);
+  }
+
+  // Freelance invoice sample: WinAnsi base-14 fonts, column layout.
+  function buildInvoicePdf() {
+    const W = 595, H = 842;
+    const ops = [];
+    const put = (font, size, x, y, text) => {
+      ops.push('BT /' + font + ' ' + size + ' Tf 1 0 0 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Tm (' + escPdf(text) + ') Tj ET');
+    };
+    const tw = (size, text) => text.length * size * 0.52;
+    const putR = (font, size, right, y, text) => put(font, size, right - tw(size, text), y, text);
+    ops.push('0.04 0.08 0.15 rg 0 792 595 50 re f');
+    put('F3', 16, 48, 812, 'SAMPLE DESIGN LAB');
+    put('F2', 8.5, 48, 800, 'Brand & product design  |  hello@sample-studio.example');
+    put('F3', 20, 48, 742, 'INVOICE');
+    put('F2', 9, 48, 722, 'Invoice No. INV-2026-041');
+    put('F2', 9, 48, 709, 'Issued 2026-11-30   Due 2026-12-05');
+    put('F3', 9, 360, 722, 'BILL TO');
+    put('F2', 9, 360, 709, 'Sample Client');
+    put('F2', 9, 360, 698, 'CLIENT COMPANY');
+    put('F2', 9, 360, 687, '123 Sample Street');
+    const cols = { date: 48, desc: 132, qty: 330, rate: 410, amount: 547 };
+    const hy = 650;
+    ops.push('0.90 0.92 0.95 rg 48 ' + (hy - 6) + ' 499 20 re f');
+    put('F3', 8.5, cols.date, hy, 'DATE');
+    put('F3', 8.5, cols.desc, hy, 'DESCRIPTION');
+    putR('F3', 8.5, cols.qty, hy, 'QTY');
+    putR('F3', 8.5, cols.rate, hy, 'RATE');
+    putR('F3', 8.5, cols.amount, hy, 'AMOUNT');
+    const items = [
+      ['2026-11-05', 'Brand identity design', '1', '1,200.00', '1,200.00'],
+      ['2026-11-09', 'Landing page UI kit', '1', '950.00', '950.00'],
+      ['2026-11-14', 'Monthly retainer - Nov', '1', '900.00', '900.00'],
+      ['2026-11-20', 'Consulting, 6 hours', '6', '150.00', '900.00'],
+      ['2026-11-28', 'Extra revisions', '1', '300.00', '300.00']
+    ];
+    let y = hy;
+    items.forEach((it, i) => {
+      y -= 24;
+      if (i % 2 === 1) ops.push('0.97 0.98 0.99 rg 48 ' + (y - 7) + ' 499 22 re f');
+      put('F2', 9, cols.date, y, it[0]);
+      put('F2', 9, cols.desc, y, it[1]);
+      putR('F2', 9, cols.qty, y, it[2]);
+      putR('F2', 9, cols.rate, y, it[3]);
+      putR('F2', 9, cols.amount, y, it[4]);
+    });
+    y -= 26;
+    ops.push('0.80 0.84 0.89 RG 0.8 w 300 ' + y.toFixed(2) + ' m 547 ' + y.toFixed(2) + ' l S');
+    put('F3', 10, 330, y - 22, 'TOTAL DUE');
+    putR('F3', 12, cols.amount, y - 22, '4,250.00');
+    put('F2', 8.5, 48, y - 70, 'Payment: IBAN DE89 3704 0044 0532 0130 00  |  Reference INV-2026-041');
+    put('F2', 8.5, 48, y - 84, 'Thank you for your business.');
+    const content = ops.join('\n');
+    const objs = new Map();
+    objs.set(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    objs.set(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    objs.set(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F2 5 0 R /F3 6 0 R >> >> /Contents 4 0 R >>');
+    objs.set(4, '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+    objs.set(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    objs.set(6, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    return pdfBuild(objs, 1);
+  }
+
+  return {
+    VERSION, analyzePdf, buildCsv, buildXlsx, buildBankPdf, buildInvoicePdf,
+    categorize, parseAmount, normDate, CATS, bytesToLatin1, dictEntry, inflateZlib
+  };
+})();
+/* ==CORE-END== */
+</script>
+<script>
+/* ---------------- StatementSheet UI ---------------- */
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+  const FREE_LIMIT = 2;
+  const MAX_BYTES = 20 * 1024 * 1024;
+
+  const CAT_LABEL = {
+    income: { ko: '급여·수입', en: 'Income' },
+    food: { ko: '식비', en: 'Food & drink' },
+    grocery: { ko: '장보기', en: 'Groceries' },
+    transport: { ko: '교통', en: 'Transport' },
+    housing: { ko: '주거·공과금', en: 'Housing' },
+    subscription: { ko: '구독', en: 'Subscriptions' },
+    shopping: { ko: '쇼핑', en: 'Shopping' },
+    health: { ko: '의료', en: 'Health' },
+    travel: { ko: '여행', en: 'Travel' },
+    transfer: { ko: '이체', en: 'Transfers' },
+    other: { ko: '기타', en: 'Other' }
+  };
+
+  const T = {
+    ko: {
+      'eyebrow': 'PDF → CSV · XLSX',
+      'h1': '거래내역·인보이스 PDF,<br><em>엑셀 표</em>로 바로.',
+      'lede': '은행 거래내역서나 프리랜스 인보이스를 올리면 날짜·적요·금액이 표로 정리됩니다. CSV·XLSX로 내려받아 회계·세무에 그대로 쓰세요.',
+      'b.localSub': '내 기기 안에서만 처리 · 서버 전송 0%',
+      'b.offline': '오프라인 동작',
+      'upTitle': '01 · PDF 입력',
+      'dropTitle': 'PDF 파일 선택',
+      'dropSub': '끌어다 놓거나 눌러서 선택 · 최대 20MB',
+      'sampleLabel': 'PDF 없이 먼저 보기',
+      's.bank': '은행 거래내역 샘플',
+      's.bankSub': '국내 계좌 · 13건',
+      's.invoice': '프리랜스 인보이스',
+      's.invoiceSub': 'USD · 5개 항목',
+      'meter': '남은 무료 변환',
+      'reset': '데모 초기화',
+      'fine': 'PDF는 이 화면 안에서만 읽습니다. 파일은 전송되지 않습니다.',
+      'exportNote': 'CSV는 UTF-8 BOM 포함 — 한글 엑셀에서 안 깨집니다.',
+      'dlCsv': 'CSV 내려받기',
+      'dlXlsx': 'XLSX 내려받기',
+      'emptyTitle': '아직 표가 없어요.',
+      'emptyBody': 'PDF를 올리거나 샘플을 눌러 3초 만에 표를 만들어 보세요.',
+      'stat.in': '입금',
+      'stat.out': '출금',
+      'stat.net': '순액',
+      'cat': '카테고리',
+      'col.date': '날짜',
+      'col.desc': '내역',
+      'col.dir': '구분',
+      'col.amount': '금액',
+      'col.cat': '카테고리',
+      'dir.in': '입금',
+      'dir.out': '출금',
+      'file.demoTag': '샘플',
+      'file.tag': '추출 완료',
+      'file.reading': 'PDF 읽는 중…',
+      'file.rows': '{n}행 · {c}',
+      'file.pages': '{n}쪽 · {r}행',
+      'up.title': '무료 변환을 다 썼어요',
+      'up.sub': '계속 쓰려면 라이선스를 등록하세요. 한 번 결제하면 계속 쓸 수 있고, 구독은 언제든 해지할 수 있어요.',
+      'up.lifeName': '평생 라이선스',
+      'up.lifeDesc': '1회 결제 · 영구 사용 · 업데이트 포함',
+      'up.lifeWon': '≈ ₩27,000',
+      'up.monthName': '월간 무제한',
+      'up.monthDesc': '매달 갱신 · 언제든 해지',
+      'up.monthWon': '≈ ₩13,000',
+      'up.keyLabel': '라이선스 키가 있나요?',
+      'up.apply': '등록',
+      'up.keyHint': '테스트 키: <code>PRO-2026</code>',
+      'up.badKey': '키가 맞지 않아요. 다시 확인해 주세요.',
+      'up.demoNote': '데모 빌드입니다 — 실제 결제는 진행되지 않아요. 라이선스 키로 잠금 해제를 확인할 수 있습니다.',
+      'ask.resetTitle': '데모를 초기화할까요?',
+      'ask.resetBody': '무료 사용 횟수와 Pro 상태가 처음으로 돌아갑니다.',
+      'ask.yes': '초기화',
+      'ask.no': '취소',
+      'toast.noRows': '내려받을 행을 하나 이상 선택하세요.',
+      'toast.reset': '데모를 초기화했어요.',
+      'toast.pro': 'Pro가 열렸어요. 이제 무제한입니다.',
+      'toast.plan': '데모 빌드예요 — 실제 결제 전입니다. 라이선스 키(PRO-2026)로 잠금 해제를 확인해 보세요.',
+      'toast.csv': 'CSV 파일을 만들었어요.',
+      'toast.xlsx': 'XLSX 파일을 만들었어요.',
+      'toast.proOnly': 'Pro 전용 기능이에요.',
+      'm.notpdf': 'PDF 파일이 아니에요. 은행 앱에서 내려받은 PDF를 올려 주세요.',
+      'm.encrypted': '암호가 걸린 PDF는 읽을 수 없어요. 암호를 푼 뒤 다시 시도해 주세요.',
+      'm.notext': '글자 레이어가 없어 읽지 못했어요. 스캔 이미지 PDF이거나 폰트 문자표가 없는 파일입니다. 은행·정산 서비스에서 PDF로 다시 내려받아 주세요.',
+      'm.norows': '날짜·금액 패턴을 찾지 못했어요. 표 형태로 내보낸 거래내역서인지 확인해 주세요.',
+      'm.broken': 'PDF 구조를 해석하지 못했어요. 다른 PDF로 시도해 주세요.',
+      'm.big': '파일이 너무 커요 (최대 20MB).',
+      'm.empty': '내려받을 행이 없어요.'
+    },
+    en: {
+      'eyebrow': 'PDF → CSV · XLSX',
+      'h1': 'Statements and invoices,<br>straight into <em>Excel</em>.',
+      'lede': 'Drop a bank statement or a freelance invoice. Dates, merchants and amounts come out as a clean table you can export to CSV or XLSX and hand to your accountant.',
+      'b.localSub': 'Nothing leaves your device',
+      'b.offline': 'Works offline',
+      'upTitle': '01 · Source PDF',
+      'dropTitle': 'Choose a PDF',
+      'dropSub': 'Tap to pick, or drop it here · up to 20MB',
+      'sampleLabel': 'No PDF? Try a sample',
+      's.bank': 'Bank statement',
+      's.bankSub': 'KRW account · 13 rows',
+      's.invoice': 'Freelance invoice',
+      's.invoiceSub': 'USD · 5 line items',
+      'meter': 'Free conversions left',
+      'reset': 'Reset demo',
+      'fine': 'Your PDF is read inside this page. Nothing is uploaded.',
+      'exportNote': 'CSV carries a UTF-8 BOM, so Korean text opens correctly.',
+      'dlCsv': 'Download CSV',
+      'dlXlsx': 'Download XLSX',
+      'emptyTitle': 'No table yet.',
+      'emptyBody': 'Upload a PDF or tap a sample to build one in seconds.',
+      'stat.in': 'Money in',
+      'stat.out': 'Money out',
+      'stat.net': 'Net',
+      'cat': 'By category',
+      'col.date': 'Date',
+      'col.desc': 'Description',
+      'col.dir': 'Type',
+      'col.amount': 'Amount',
+      'col.cat': 'Category',
+      'dir.in': 'In',
+      'dir.out': 'Out',
+      'file.demoTag': 'Sample',
+      'file.tag': 'Parsed',
+      'file.reading': 'Reading PDF…',
+      'file.rows': '{n} rows · {c}',
+      'file.pages': '{n} pages · {r} rows',
+      'up.title': "You've used your free conversions",
+      'up.sub': 'Register a license to keep going. Pay once and it is yours, or subscribe and cancel whenever you like.',
+      'up.lifeName': 'Lifetime license',
+      'up.lifeDesc': 'One payment · yours forever · updates included',
+      'up.lifeWon': '≈ ₩27,000',
+      'up.monthName': 'Monthly unlimited',
+      'up.monthDesc': 'Renews monthly · cancel anytime',
+      'up.monthWon': '≈ ₩13,000',
+      'up.keyLabel': 'Have a license key?',
+      'up.apply': 'Unlock',
+      'up.keyHint': 'Test key: <code>PRO-2026</code>',
+      'up.badKey': "That key doesn't match. Please check it.",
+      'up.demoNote': 'Demo build — no real payment is taken. Use a license key to see the unlock.',
+      'ask.resetTitle': 'Reset the demo?',
+      'ask.resetBody': 'Free uses and Pro status go back to the start.',
+      'ask.yes': 'Reset',
+      'ask.no': 'Cancel',
+      'toast.noRows': 'Pick at least one row to download.',
+      'toast.reset': 'Demo reset.',
+      'toast.pro': 'Pro unlocked. Unlimited from now on.',
+      'toast.plan': 'Demo build — checkout is not connected. Try the license key (PRO-2026).',
+      'toast.csv': 'CSV file is ready.',
+      'toast.xlsx': 'XLSX file is ready.',
+      'toast.proOnly': 'That is a Pro feature.',
+      'm.notpdf': "That isn't a PDF. Try the file your bank lets you download.",
+      'm.encrypted': 'This PDF is password protected. Remove the password and try again.',
+      'm.notext': 'No text layer — nothing to read. That usually means a scanned image or a PDF without a character map. Re-download it from your bank or billing service as a PDF.',
+      'm.norows': 'No date and amount pattern found. Check that the statement was exported as a text-based PDF table.',
+      'm.broken': "Couldn't read the PDF structure. Try another file.",
+      'm.big': 'That file is too large (20MB max).',
+      'm.empty': 'No rows to download.'
+    }
+  };
+
+  const state = {
+    lang: 'ko', uses: 0, pro: false,
+    rows: [], currency: { code: 'KRW', symbol: '₩', locale: 'ko-KR' },
+    source: { name: '', demo: true, pages: 0 }, notice: null, parsing: false
+  };
+
+  function t(key, vars) {
+    let s = (T[state.lang] && T[state.lang][key]) || (T.ko[key]) || key;
+    if (vars) for (const k in vars) s = s.replace(new RegExp('\\{' + k + '\\}', 'g'), vars[k]);
+    return s;
+  }
+  function catLabel(key) { const c = CAT_LABEL[key] || CAT_LABEL.other; return c[state.lang] || c.ko; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function decimals() { return state.currency.code === 'KRW' ? 0 : 2; }
+  function fmt(v) {
+    try {
+      return new Intl.NumberFormat(state.currency.locale, { minimumFractionDigits: decimals(), maximumFractionDigits: decimals() }).format(Math.abs(v));
+    } catch (e) { return String(Math.abs(v)); }
+  }
+  function fmtSigned(r) {
+    const sign = r.dir === 'in' ? '+' : '\u2212';
+    return sign + fmt(r.amount);
+  }
+
+  /* ---------------- persistence ---------------- */
+  function loadState() {
+    try {
+      const l = localStorage.getItem('ss.lang');
+      if (l === 'ko' || l === 'en') state.lang = l;
+      const u = parseInt(localStorage.getItem('ss.uses') || '0', 10);
+      if (isFinite(u) && u > 0) state.uses = u;
+      state.pro = localStorage.getItem('ss.pro') === '1';
+    } catch (e) { /* storage unavailable: run in memory */ }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- text ---------------- */
+  function applyText() {
+    document.documentElement.lang = state.lang;
+    $$('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    $$('[data-html]').forEach(el => { el.innerHTML = t(el.dataset.html); });
+    $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
+    document.title = 'StatementSheet — PDF → Excel';
+  }
+
+  /* ---------------- meter ---------------- */
+  function renderMeter() {
+    const left = state.pro ? Infinity : Math.max(0, FREE_LIMIT - state.uses);
+    $('#freeLeft').textContent = state.pro ? 'PRO ∞' : left + ' / ' + FREE_LIMIT;
+    $('#proBadge').classList.toggle('on', state.pro);
+    const pips = $$('#pips .pip');
+    pips.forEach((p, i) => {
+      p.className = 'pip' + (state.pro ? ' on' : i < left ? ' on' : i < FREE_LIMIT ? ' used' : '');
+    });
+    $('#resetBtn').style.display = state.pro || state.uses > 0 ? '' : 'none';
+  }
+
+  /* ---------------- result ---------------- */
+  function includedRows() { return state.rows.filter(r => r.include !== false); }
+  function totalIn(rows) { return rows.filter(r => r.dir === 'in').reduce((s, r) => s + r.amount, 0); }
+  function totalOut(rows) { return rows.filter(r => r.dir === 'out').reduce((s, r) => s + r.amount, 0); }
+
+  function renderFileHead() {
+    const demo = state.source.demo;
+    $('#fileName').textContent = state.source.name || '—';
+    if (state.parsing) {
+      $('#fileSub').textContent = t('file.reading');
+    } else if (state.rows.length) {
+      $('#fileSub').textContent = t('file.rows', { n: state.rows.length, c: state.currency.code });
+    } else {
+      $('#fileSub').textContent = state.source.name ? t('file.rows', { n: 0, c: state.currency.code }) : '—';
+    }
+    const tag = $('#fileTag');
+    tag.hidden = !state.source.name || (!state.rows.length && !state.parsing);
+    tag.textContent = demo ? t('file.demoTag') : t('file.tag');
+    tag.className = 'file-tag' + (demo ? ' demo' : '');
+  }
+
+  function renderNotice() {
+    const wrap = $('#noticeWrap');
+    if (!state.notice) { wrap.innerHTML = ''; return; }
+    wrap.innerHTML = '<div class="note ' + (state.notice.kind === 'err' ? 'err' : '') + '">' +
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3.6M8 10.9v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+      '<span>' + esc(state.notice.msg) + '</span></div>';
+  }
+
+  function renderStats() {
+    const rows = includedRows();
+    const show = state.rows.length > 0;
+    $('#stats').hidden = !show;
+    if (!show) return;
+    const i = totalIn(rows), o = totalOut(rows);
+    $('#statIn').textContent = state.currency.symbol + fmt(i);
+    $('#statOut').textContent = state.currency.symbol + fmt(o);
+    $('#statNet').innerHTML = esc(state.currency.symbol + fmt(i - o)) +
+      '<span class="cur">' + esc(state.currency.code) + '</span>';
+  }
+
+  function renderCats() {
+    const rows = includedRows();
+    const wrap = $('#cats');
+    if (!rows.length) { wrap.hidden = true; wrap.innerHTML = ''; return; }
+    const acc = {};
+    for (const r of rows) acc[r.category] = (acc[r.category] || 0) + (r.dir === 'in' ? r.amount : -r.amount);
+    const list = Object.entries(acc).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5);
+    wrap.hidden = false;
+    wrap.innerHTML = '<span class="ct">' + esc(t('cat')) + '</span>' + list.map(([k, v]) =>
+      '<span class="cat-pill"><i></i>' + esc(catLabel(k)) + ' <span class="v" style="color:' + (v >= 0 ? 'var(--emerald)' : 'var(--rose)') + '">' +
+      (v >= 0 ? '+' : '\u2212') + fmt(v) + '</span></span>').join('');
+  }
+
+  function renderLedger() {
+    const lg = $('#ledger');
+    if (!state.rows.length) {
+      lg.innerHTML = '';
+      $('#empty').hidden = false;
+      return;
+    }
+    $('#empty').hidden = true;
+    const opts = SS.CATS.map(k => '<option value="' + k + '">' + esc(catLabel(k)) + '</option>').join('');
+    let html = '<div class="lg-head" aria-hidden="true">' +
+      '<span></span><span class="h" style="grid-area:date">' + esc(t('col.date')) + '</span>' +
+      '<span class="h" style="grid-area:desc">' + esc(t('col.desc')) + '</span>' +
+      '<span class="h" style="grid-area:cat">' + esc(t('col.cat')) + '</span>' +
+      '<span class="h" style="grid-area:dir">' + esc(t('col.dir')) + '</span>' +
+      '<span class="h" style="grid-area:amt;text-align:right">' + esc(t('col.amount')) + '</span>' +
+      '</div>';
+    state.rows.forEach((r, i) => {
+      const on = r.include !== false;
+      html += '<div class="row ' + (r.dir === 'in' ? 'pos' : 'neg') + (on ? '' : ' off') + '" data-i="' + i + '">' +
+        '<label class="chk"><input type="checkbox" data-act="inc"' + (on ? ' checked' : '') + ' aria-label="' + esc(t('col.desc')) + '"></label>' +
+        '<div class="desc"><b>' + esc(r.desc || '—') + '</b></div>' +
+        '<div class="amt"><b>' + fmtSigned(r) + '</b></div>' +
+        '<div class="meta">' +
+          '<span class="date">' + esc(r.date || '') + '</span>' +
+          '<button type="button" class="dir-chip ' + (r.dir === 'in' ? 'in' : 'out') + '" data-act="dir">' + esc(t('dir.' + r.dir)) + '</button>' +
+          '<select class="cat-select" data-act="cat" aria-label="' + esc(t('col.cat')) + '">' + opts + '</select>' +
+        '</div>' +
+        '</div>';
+    });
+    lg.innerHTML = html;
+    $$('.cat-select', lg).forEach((sel, k) => { sel.value = state.rows[k].category; });
+  }
+
+  function renderExport() {
+    const bar = $('#exportBar');
+    const has = state.rows.length > 0;
+    bar.hidden = !has;
+    document.body.classList.toggle('has-bar', has);
+    $('#dlCsv').disabled = !has || state.parsing;
+    $('#dlXlsx').disabled = !has || state.parsing;
+  }
+
+  function renderResult() {
+    renderFileHead();
+    renderNotice();
+    renderStats();
+    renderCats();
+    renderLedger();
+    renderExport();
+  }
+  function render() { applyText(); renderMeter(); renderResult(); }
+
+  /* ---------------- parsing ---------------- */
+  function setParsing(on) {
+    state.parsing = on;
+    $('#prog').classList.toggle('on', on);
+    $('#drop').disabled = on;
+    renderFileHead();
+    renderExport();
+  }
+  function resetRows() {
+    state.rows = [];
+    state.notice = null;
+    renderResult();
+  }
+
+  async function handleBytes(bytes, sourceName, demo) {
+    state.source = { name: sourceName, demo: !!demo };
+    state.notice = null;
+    state.rows = [];
+    setParsing(true);
+    renderResult();
+    await new Promise(r => setTimeout(r, 30));
+    let res;
+    try {
+      res = await SS.analyzePdf(bytes);
+    } catch (e) {
+      res = { ok: false, reason: 'broken' };
+    }
+    setParsing(false);
+    if (!res.ok) {
+      resetRows();
+      const msg = t('m.' + (res.reason || 'broken'));
+      state.notice = { kind: 'err', msg };
+      renderResult();
+      return;
+    }
+    state.currency = res.currency || state.currency;
+    state.source.pages = res.pageCount || 1;
+    state.rows = res.rows.map((r, i) => ({
+      id: i, date: r.date || '', desc: r.desc || '', dir: r.dir,
+      amount: r.amount, category: SS.categorize(r.desc, r.dir), include: true
+    }));
+    renderResult();
+  }
+
+  function loadSample(kind) {
+    const bytes = kind === 'bank' ? SS.buildBankPdf() : SS.buildInvoicePdf();
+    const name = kind === 'bank' ? 'sample_shinhan_2026-11.pdf' : 'sample_invoice_2026-041.pdf';
+    return handleBytes(bytes, name, true);
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    if (file.size > MAX_BYTES) {
+      state.rows = [];
+      state.source = { name: file.name, demo: false };
+      state.notice = { kind: 'err', msg: t('m.big') };
+      renderResult();
+      return;
+    }
+    let buf;
+    try { buf = await file.arrayBuffer(); }
+    catch (e) { state.notice = { kind: 'err', msg: t('m.broken') }; renderResult(); return; }
+    await handleBytes(new Uint8Array(buf), file.name, false);
+  }
+
+  /* ---------------- export ---------------- */
+  function download(bytes, filename, mime) {
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+  }
+  function baseName() {
+    const n = (state.source.name || 'statement').replace(/\.pdf$/i, '');
+    return n.replace(/[^\w가-힣.-]+/g, '_').slice(0, 40) || 'statement';
+  }
+  function fileStamp() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  }
+
+  function exportRows() {
+    return includedRows().map((r, i) => ({
+      n: i + 1, date: r.date, desc: r.desc, dir: r.dir, amount: r.amount,
+      category: catLabel(r.category), catKey: r.category,
+      type: t('dir.' + r.dir)
+    }));
+  }
+
+  function doExport(kind) {
+    const rows = exportRows();
+    if (!rows.length) { toast(t('toast.noRows')); return; }
+    if (kind === 'csv') {
+      const headers = [t('col.date'), t('col.desc'), t('col.dir'), t('col.amount'), t('col.cat')];
+      download(SS.buildCsv(rows, headers), baseName() + '_' + fileStamp() + '.csv', 'text/csv;charset=utf-8');
+      toast(t('toast.csv'));
+    } else {
+      const headers = [t('col.date'), t('col.desc'), t('col.dir'), t('col.amount'), t('col.cat')];
+      const catLabels = {};
+      SS.CATS.forEach(k => { catLabels[k] = catLabel(k); });
+      rows.forEach(r => { r.category = r.catKey; });
+      const d = new Date();
+      const gen = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const bytes = SS.buildXlsx(rows, {
+        headers,
+        sheetName: state.lang === 'ko' ? '거래내역' : 'Transactions',
+        summaryName: state.lang === 'ko' ? '요약' : 'Summary',
+        sourceName: state.source.name,
+        generated: gen,
+        t: { in: t('stat.in'), out: t('stat.out'), net: t('stat.net'), cat: t('cat'), rows: state.lang === 'ko' ? '행 수' : 'Rows' },
+        catLabels
+      });
+      download(bytes, baseName() + '_' + fileStamp() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      toast(t('toast.xlsx'));
+    }
+  }
+
+  function onExport(kind) {
+    if (state.parsing) return;
+    if (!state.rows.length) { toast(t('m.empty')); return; }
+    if (!includedRows().length) { toast(t('toast.noRows')); return; }
+    if (!state.pro && state.uses >= FREE_LIMIT) { openUpgrade(); return; }
+    doExport(kind);
+    if (!state.pro) {
+      state.uses += 1;
+      save('ss.uses', String(state.uses));
+      renderMeter();
+    }
+  }
+
+  /* ---------------- modals ---------------- */
+  let lastFocus = null;
+  function openModal(el) {
+    lastFocus = document.activeElement;
+    el.classList.add('on');
+    const first = el.querySelector('input, button');
+    if (first) setTimeout(() => first.focus(), 50);
+  }
+  function closeModal(el) {
+    el.classList.remove('on');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  let askAction = null;
+  function ask(title, body, yes, onYes) {
+    $('#ask-h').textContent = title;
+    $('#askBody').textContent = body;
+    $('#askYes').textContent = yes;
+    $('#askNo').textContent = t('ask.no');
+    askAction = onYes;
+    openModal($('#mAsk'));
+  }
+  function openUpgrade() {
+    $('#keyErr').style.display = 'none';
+    openModal($('#mUp'));
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+  }
+
+  /* ---------------- events ---------------- */
+  function bind() {
+    $('#drop').addEventListener('click', () => $('#fileInput').click());
+    $('#fileInput').addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) handleFile(f);
+    });
+    const drop = $('#drop');
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'dragend'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+    drop.addEventListener('drop', e => {
+      e.preventDefault();
+      drop.classList.remove('over');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    });
+
+    $$('.sample').forEach(b => b.addEventListener('click', () => loadSample(b.dataset.sample)));
+
+    $$('.lang button').forEach(b => b.addEventListener('click', () => {
+      state.lang = b.dataset.lang;
+      save('ss.lang', state.lang);
+      render();
+    }));
+
+    $('#resetBtn').addEventListener('click', () => {
+      ask(t('ask.resetTitle'), t('ask.resetBody'), t('ask.yes'), () => {
+        state.uses = 0; state.pro = false;
+        try { localStorage.removeItem('ss.uses'); localStorage.removeItem('ss.pro'); } catch (e) {}
+        renderMeter();
+        toast(t('toast.reset'));
+      });
+    });
+
+    $('#dlCsv').addEventListener('click', () => onExport('csv'));
+    $('#dlXlsx').addEventListener('click', () => onExport('xlsx'));
+
+    // ledger interactions
+    $('#ledger').addEventListener('click', e => {
+      const rowEl = e.target.closest('.row');
+      if (!rowEl) return;
+      const i = +rowEl.dataset.i;
+      const act = e.target.dataset.act;
+      if (act === 'dir') {
+        const r = state.rows[i];
+        r.dir = r.dir === 'in' ? 'out' : 'in';
+        renderResult();
+      }
+    });
+    $('#ledger').addEventListener('change', e => {
+      const rowEl = e.target.closest('.row');
+      if (!rowEl) return;
+      const i = +rowEl.dataset.i;
+      const act = e.target.dataset.act;
+      if (act === 'inc') { state.rows[i].include = e.target.checked; renderResult(); }
+      else if (act === 'cat') { state.rows[i].category = e.target.value; renderCats(); }
+    });
+
+    // modals
+    $$('.modal').forEach(m => {
+      m.addEventListener('click', e => {
+        if (e.target.closest('[data-close]')) closeModal(m);
+      });
+    });
+    $('#askYes').addEventListener('click', () => {
+      const fn = askAction; askAction = null;
+      closeModal($('#mAsk'));
+      if (fn) fn();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') $$('.modal.on').forEach(closeModal);
+    });
+
+    // license
+    $('#keyApply').addEventListener('click', applyKey);
+    $('#keyInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyKey(); });
+    function applyKey() {
+      const v = ($('#keyInput').value || '').trim().toUpperCase();
+      if (v === 'PRO-2026' || v === 'STATEMENTSHEET-PRO') {
+        state.pro = true;
+        save('ss.pro', '1');
+        $('#keyInput').value = '';
+        closeModal($('#mUp'));
+        renderMeter();
+        toast(t('toast.pro'));
+      } else {
+        $('#keyErr').style.display = 'block';
+      }
+    }
+    $$('.plan').forEach(p => p.addEventListener('click', () => toast(t('toast.plan'))));
+  }
+
+  /* ---------------- boot ---------------- */
+  loadState();
+  bind();
+  render();
+  // First open shows a worked example so the screen is never an empty form.
+  loadSample('bank');
+})();
+</script>
+</body>
+</html>
