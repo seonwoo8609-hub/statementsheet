@@ -198,6 +198,15 @@ h1 em::after{
 .pip.used{background:var(--line);background:color-mix(in srgb,var(--emerald) 26%,transparent)}
 .linkbtn{font-size:11.5px;color:var(--muted);text-decoration:underline;text-underline-offset:2px;padding:2px 0}
 .linkbtn:hover{color:var(--ink)}
+.promo{
+  margin-top:16px;padding:11px 13px;border-radius:12px;
+  display:flex;align-items:center;gap:8px;
+  background:var(--emerald-bg);
+  border:1px solid var(--emerald);
+  border-color:color-mix(in srgb,var(--emerald) 38%,transparent);
+  color:var(--emerald-ink);font-size:12.5px;font-weight:700;line-height:1.4;letter-spacing:-.01em;
+}
+.promo span{min-width:0}
 .fine{margin-top:12px;font-size:11px;line-height:1.5;color:var(--muted)}
 .fine svg{vertical-align:-2px;margin-right:3px}
 
@@ -539,7 +548,10 @@ h1 em::after{
           </div>
         </div>
 
-        <div class="meter">
+        <div class="promo" id="promoBadge" role="status">
+          <span data-t="promo">🎉 오픈 기념 3일 무료 무제한 (~12/19)</span>
+        </div>
+        <div class="meter" id="meterBox" hidden>
           <div class="meter-row">
             <span class="meter-label"><span data-t="meter">남은 무료 변환</span> <b id="freeLeft">2 / 2</b></span>
             <button class="linkbtn" type="button" id="resetBtn" data-t="reset">데모 초기화</button>
@@ -2271,6 +2283,10 @@ const SS = (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
+  /* Launch promo: unlimited free exports for 3 days (2026-12-17 ~ 2026-12-19).
+     Flip to false when the promo ends — the 2-free-use limit and the upgrade
+     modal below are untouched and come straight back. */
+  const FREE_PROMO_MODE = true;
   const FREE_LIMIT = 2;
   const MAX_BYTES = 20 * 1024 * 1024;
 
@@ -2305,6 +2321,7 @@ const SS = (function () {
       's.invoice': '프리랜스 인보이스',
       's.invoiceSub': 'USD · 5개 항목',
       'meter': '남은 무료 변환',
+      'promo': '🎉 오픈 기념 3일 무료 무제한 (~12/19)',
       'reset': '데모 초기화',
       'fine': 'PDF·사진은 이 화면 안에서만 읽습니다. 파일은 전송되지 않습니다.',
       'exportNote': 'CSV는 UTF-8 BOM 포함 — 한글 엑셀에서 안 깨집니다.',
@@ -2420,6 +2437,7 @@ const SS = (function () {
       's.invoice': 'Freelance invoice',
       's.invoiceSub': 'USD · 5 line items',
       'meter': 'Free conversions left',
+      'promo': '🎉 Launch Promo: Free Unlimited for 3 Days (~Dec 19)',
       'reset': 'Reset demo',
       'fine': 'Your PDF or photo is read inside this page. Nothing is uploaded.',
       'exportNote': 'CSV carries a UTF-8 BOM, so Korean text opens correctly.',
@@ -2572,6 +2590,8 @@ const SS = (function () {
 
   /* ---------------- meter ---------------- */
   function renderMeter() {
+    $('#promoBadge').hidden = !FREE_PROMO_MODE;
+    $('#meterBox').hidden = FREE_PROMO_MODE;
     const left = state.pro ? Infinity : Math.max(0, FREE_LIMIT - state.uses);
     $('#freeLeft').textContent = state.pro ? 'PRO ∞' : left + ' / ' + FREE_LIMIT;
     $('#proBadge').classList.toggle('on', state.pro);
@@ -2579,7 +2599,7 @@ const SS = (function () {
     pips.forEach((p, i) => {
       p.className = 'pip' + (state.pro ? ' on' : i < left ? ' on' : i < FREE_LIMIT ? ' used' : '');
     });
-    $('#resetBtn').style.display = state.pro || state.uses > 0 ? '' : 'none';
+    $('#resetBtn').style.display = FREE_PROMO_MODE ? 'none' : (state.pro || state.uses > 0 ? '' : 'none');
   }
 
   /* ---------------- result ---------------- */
@@ -3025,9 +3045,9 @@ const SS = (function () {
     if (state.parsing) return;
     if (!state.rows.length) { toast(t('m.empty')); return; }
     if (!includedRows().length) { toast(t('toast.noRows')); return; }
-    if (!state.pro && state.uses >= FREE_LIMIT) { openUpgrade(); return; }
+    if (!FREE_PROMO_MODE && !state.pro && state.uses >= FREE_LIMIT) { openUpgrade(); return; }
     doExport(kind);
-    if (!state.pro) {
+    if (!FREE_PROMO_MODE && !state.pro) {
       state.uses += 1;
       save('ss.uses', String(state.uses));
       renderMeter();

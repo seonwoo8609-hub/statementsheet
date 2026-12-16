@@ -50,6 +50,10 @@ transport, shopping, health, travel and transfers.
 - The free plan allows two exports; a license key unlocks unlimited use. The
   current build is a demo — no payment is taken, and the test key is shown in
   the upgrade sheet.
+- **Launch promo (2026-12-17 ~ 2026-12-19):** `FREE_PROMO_MODE = true` in the
+  UI script unlocks unlimited CSV/XLSX exports and swaps the `2 / 2` counter
+  for the promo badge. Set it to `false` to restore the two-export limit and
+  the upgrade sheet.
 - Inside the Pickle mini-app the network is closed, so the OCR engine cannot be
   loaded; image OCR runs in the web version above.
 
