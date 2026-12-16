@@ -2237,16 +2237,21 @@ const SS = (function () {
       if (!res) continue;
       const xo = doc.resolveDict(res, 'XObject');
       if (!xo) continue;
+      // One scan per page: the biggest bitmap on it, skipping logos and bullets.
       const refs = [...xo.matchAll(/\/([^\s/\[\]<>(){}]+)\s+(\d+)\s+\d+\s+R/g)];
+      let best = null, bestArea = 0;
       for (let ri = 0; ri < refs.length; ri++) {
         const node = doc.obj(+refs[ri][2]);
         if (!node || !imageIsBitmap(node.dict)) continue;
-        let img = null;
-        try { img = await imageFromNode(doc, node); } catch (e) { img = null; }
-        if (img) out.push(img);
-        if (out.length >= maxN) return out;
+        const area = (dictNum(node.dict, 'Width') || 0) * (dictNum(node.dict, 'Height') || 0);
+        if (area < 40000) continue;
+        if (area > bestArea) { bestArea = area; best = node; }
       }
-      if (out.length) return out;
+      if (!best) continue;
+      let img = null;
+      try { img = await imageFromNode(doc, best); } catch (e) { img = null; }
+      if (img) out.push(img);
+      if (out.length >= maxN) return out;
     }
     return out;
   }
@@ -2364,6 +2369,7 @@ const SS = (function () {
       'm.notype': 'PDF나 JPG·PNG·WEBP 파일만 올릴 수 있어요.',
       'm.ocrimgweb': '이미지 OCR은 웹 버전({u})에서 바로 작동합니다. 여기(미니앱)에서는 외부 연결이 막혀 있어 인식 엔진을 불러오지 못했어요.',
       'm.scanmiss': '글자 레이어가 없고, 페이지에서 꺼낼 수 있는 스캔 이미지도 없었어요. 그 페이지를 캡처해 JPG·PNG로 올리거나 원본을 다시 내려받아 주세요.',
+      'm.ocrpartial': '스캔 {n}쪽까지 글자를 읽었어요(전체 {total}쪽). 나머지 쪽은 그 페이지만 캡처해 따로 올리면 이어서 표로 만들어 드려요.',
       'm.ocrnorows': '사진에서 날짜·금액 줄을 찾지 못했어요. 표가 수평으로 반듯하게 찍혔는지, 금액과 잔액이 잘 보이는지 확인해 주세요.',
       'm.ocrfail': '글자 인식 엔진을 불러오지 못했어요. 잠시 뒤 다시 시도하거나, 같은 내용을 PDF로 올려 주세요.',
       'toast.ocrRows': 'OCR로 {n}행을 읽었어요. 표를 확인해 주세요.',
@@ -2478,6 +2484,7 @@ const SS = (function () {
       'm.notype': 'Use a PDF, JPG, PNG or WEBP file.',
       'm.ocrimgweb': 'Image OCR runs right away on the web version ({u}). Here (in the mini-app) outside connections are blocked, so the recognition engine could not be loaded.',
       'm.scanmiss': 'No text layer, and no scan image could be lifted from that page. Screenshot the page as JPG/PNG and upload it, or download the original again.',
+      'm.ocrpartial': 'Read {n} of {total} scanned pages. Screenshot the remaining pages and upload them to add those rows.',
       'm.ocrnorows': 'No date and amount lines were found in that photo. Check the table was shot straight and the amounts are readable.',
       'm.ocrfail': 'The text-recognition engine could not be loaded. Try again in a moment, or upload the same document as a PDF.',
       'toast.ocrRows': 'Read {n} rows with OCR. Check the table.',
@@ -2766,7 +2773,7 @@ const SS = (function () {
     if (res.ok) { applyResult(res, sourceName, demo, 'pdf'); return; }
     // Image-only statement: hand the page scan to OCR instead of giving up.
     if (res.reason === 'notext' && !demo) {
-      await ocrScannedPdf(bytes, sourceName);
+      await ocrScannedPdf(bytes, sourceName, res.pageCount || 1);
       return;
     }
     fail('m.' + (res.reason || 'broken'), sourceName, demo);
@@ -2870,21 +2877,28 @@ const SS = (function () {
     }
   }
 
-  async function ocrScannedPdf(bytes, name) {
+  async function ocrScannedPdf(bytes, name, pageCount) {
     state.rows = [];
     state.source = { name: name, demo: false };
     state.notice = null;
     ocrOpen(t('ocr.scan'));
     renderResult();
+    const limit = 3;
     let imgs = [];
-    try { imgs = await SS.extractScanImages(bytes, 2); } catch (e) { imgs = []; }
+    try { imgs = await SS.extractScanImages(bytes, limit); } catch (e) { imgs = []; }
     if (!imgs.length) {
       ocrClose();
       fail('m.scanmiss', name, false);
       return false;
     }
     ocrSet(2, t('ocr.label'));
-    return runOcrFlow(imgs, name);
+    const done = await runOcrFlow(imgs, name);
+    const total = Math.max(pageCount || 1, imgs.length);
+    if (done && total > imgs.length) {
+      state.notice = { kind: 'warn', msg: t('m.ocrpartial', { n: imgs.length, total: total }) };
+      renderResult();
+    }
+    return done;
   }
 
   function imageOk(file) {

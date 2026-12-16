@@ -45,6 +45,8 @@ transport, shopping, health, travel and transfers.
 - A scanned PDF whose page image is stored in an unsupported encoding
   (JPEG 2000, CCITT, JBIG2) cannot be lifted in the browser; export the page as
   an image or screenshot it and upload that instead.
+- OCR reads up to three scanned pages at a time; for a longer statement, upload
+  the remaining pages as screenshots and they parse into the same table shape.
 - The free plan allows two exports; a license key unlocks unlimited use. The
   current build is a demo — no payment is taken, and the test key is shown in
   the upgrade sheet.
